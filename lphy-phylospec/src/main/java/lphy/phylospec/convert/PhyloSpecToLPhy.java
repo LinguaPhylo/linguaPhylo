@@ -84,7 +84,11 @@ public class PhyloSpecToLPhy implements AstVisitor<Void, Object, Void> {
         } catch (TileApplicationError e) {
             throw e;                                    // already attributed to an inner node
         } catch (RuntimeException e) {
-            throw new TileApplicationError(node, "Creating the LPhy objects did not work.", e.getMessage());
+            // an NPE has no message: show its class instead of "null", and keep it as the cause
+            String hint = e.getMessage() != null ? e.getMessage() : e.toString();
+            TileApplicationError error = new TileApplicationError(node, "Creating the LPhy objects did not work.", hint);
+            error.initCause(e);
+            throw error;
         }
     }
 

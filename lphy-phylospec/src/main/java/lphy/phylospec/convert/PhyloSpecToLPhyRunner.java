@@ -151,7 +151,10 @@ public class PhyloSpecToLPhyRunner implements Callable<Integer> {
         try {
             new PhyloSpecToLPhy(dict, variableResolver, componentResolver, PhyloSpecNames.load()).convert(statements);
         } catch (TileApplicationError e) {
-            throw new ConversionException(List.of(e.toError(range(parser, e.getAstNode()))));
+            ConversionException conversionException =
+                    new ConversionException(List.of(e.toError(range(parser, e.getAstNode()))));
+            conversionException.initCause(e);   // keep the stack trace down to the original exception
+            throw conversionException;
         }
         return dict;
     }
