@@ -66,7 +66,12 @@ public class ArgumentUtils {
 
             if (arg != null) {
                 Class parameterType = argumentInfo.type;
-                Class valueType = lightweight ? arg.getClass() : ((Value) arg).value().getClass();
+                Object value = lightweight ? arg : ((Value) arg).value();
+                if (value == null) { // null fits any reference type, so there is no type to check
+                    count += 1;
+                    continue;
+                }
+                Class valueType = value.getClass();
 
                 // this code only checks whether types are matching, the cast has to be inside the function or distribution.
                 // check if the type is an array, e.g. TimeTreeNode[].
@@ -74,11 +79,12 @@ public class ArgumentUtils {
                     if (!valueType.isArray())
                         return false; // invalid, if given type is array, but required parameter type is not array
 
-                    Object[] arr = lightweight ? (Object[]) arg : (Object[]) ((Value) arg).value();
+                    Object[] arr = (Object[]) value;
                     Class paramCompType = parameterType.getComponentType();
                     for (Object o : arr) {
                         // this make "Value<Object[]> clades" works, when the given value type is TimeTreeNode[].
-                        if (! paramCompType.isAssignableFrom(o.getClass()) ) {
+                        // a null element fits any component type
+                        if (o != null && ! paramCompType.isAssignableFrom(o.getClass()) ) {
                             return false; // check if each component type matches
                         }
                     }
