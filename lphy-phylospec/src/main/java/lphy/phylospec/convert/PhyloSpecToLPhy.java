@@ -261,24 +261,31 @@ public class PhyloSpecToLPhy implements AstVisitor<Void, Object, Void> {
     /** Builds a generator the way LPhy's parser does for a hand-written call, via {@link ParserUtils}. */
     private Object construct(AstNode node, String phylospecName, Map<String, Value> arguments) {
         List<Match> matches = new ArrayList<>();
-        List<String> tried = new ArrayList<>();
+        List<String> tried = new ArrayList<>();   // why each candidate was rejected, for the hint
         for (LPhyGenerator g : names.generators(phylospecName)) {
             Map<String, Value> renamed = rename(arguments, g);
-            if (renamed == null) continue;   // no constructor takes one of the arguments
-            tried.add(g.lphyName());
+            if (renamed == null) {   // no constructor takes one of the arguments
+                tried.add(g.lphyName() + ": no argument '" + unmappedArgument(arguments, g) + "' (takes "
+                        + String.join(", ", g.argumentRename().keySet()) + ")");
+                continue;
+            }
             // ParserUtils canonicalises deprecated keys in place, so give each call its own map
             List<Generator> found = g.kind() == PhyloSpecNames.Kind.DISTRIBUTION
                     ? ParserUtils.getMatchingGenerativeDistributions(g.lphyName(), new LinkedHashMap<>(renamed))
                     : ParserUtils.getMatchingFunctions(g.lphyName(), new LinkedHashMap<>(renamed));
+            int before = matches.size();
             for (Generator generator : found) {
                 if (generator != null && acceptsTypes(generator, renamed))
                     matches.add(new Match(generator, renamed));
             }
+            if (matches.size() == before)
+                tried.add(g.lphyName() + ": no constructor matches these arguments (a missing one, or a type)");
         }
 
         if (matches.isEmpty())
             throw new TileApplicationError(node, "No LPhy generator matches " + phylospecName + arguments.keySet(),
-                    "Tried LPhy generators " + tried + ".");
+                    tried.isEmpty() ? "No LPhy generator is mapped to " + phylospecName + "."
+                            : "Tried LPhy generators: " + String.join("; ", tried) + ".");
         if (matches.size() > 1)
             LoggerUtils.log.warning("Found " + matches.size() + " matches for " + phylospecName + ". Picking first one!");
 
@@ -300,6 +307,13 @@ public class PhyloSpecToLPhy implements AstVisitor<Void, Object, Void> {
             renamed.put(lphyName, entry.getValue());
         }
         return renamed;
+    }
+
+    // the first PhyloSpec argument name that g does not take, as rename() sees it
+    private static String unmappedArgument(Map<String, Value> arguments, LPhyGenerator g) {
+        return arguments.keySet().stream()
+                .filter(name -> !IID.REPLICATES_PARAM_NAME.equals(name) && !g.argumentRename().containsKey(name))
+                .findFirst().orElse("?");
     }
 
     // ParserUtils matches names only: drop a direct match whose parameter types reject the values

@@ -65,6 +65,15 @@ class ConverterFeaturesTest {
     }
 
     @Test
+    void unmappedArgumentIsNamedInTheHint() {
+        ConversionException e = assertThrows(ConversionException.class, () -> PhyloSpecToLPhyRunner.convert("""
+                Real x ~ Gamma(shape=2.0, rate=1.0)
+                """, "gammaRate"));
+        assertTrue(e.getMessage().contains("no argument 'rate'"), e.getMessage());
+        assertTrue(e.getMessage().contains("scale"), e.getMessage());
+    }
+
+    @Test
     void observingAVariableIsRejected() {
         ConversionException e = assertThrows(ConversionException.class, () -> PhyloSpecToLPhyRunner.convert("""
                 Real obs = 1.5
