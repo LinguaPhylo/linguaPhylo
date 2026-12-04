@@ -165,7 +165,8 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
                                 int pos, double[][] transProb, double clockRate, double siteRate) {
 
         if (node.isLeaf() || (node.isSingleChildNonOrigin() && node.getId() != null)) {
-            alignment.setState(node.getLeafIndex(), pos, nodeState); // no ambiguous state
+            // map hidden states to visible ones, e.g. covarion 0-slow(2)->0, 1-slow(3)->1
+            alignment.setState(node.getLeafIndex(), pos, nodeState % alignment.getCanonicalStateCount());
         }
         List<TimeTreeNode> children = node.getChildren();
         for (TimeTreeNode child : children) {
