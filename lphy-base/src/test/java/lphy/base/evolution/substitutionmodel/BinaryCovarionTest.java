@@ -1,6 +1,8 @@
 package lphy.base.evolution.substitutionmodel;
 
+import lphy.base.evolution.alignment.Alignment;
 import lphy.base.evolution.coalescent.Coalescent;
+import lphy.base.evolution.datatype.Binary;
 import lphy.base.evolution.likelihood.PhyloCTMC;
 import lphy.base.evolution.tree.TimeTree;
 import lphy.core.model.RandomVariable;
@@ -15,6 +17,7 @@ import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * mode = BEAST -- using classic BEAST implementation, reversible iff hfrequencies = (0.5, 0.5)
@@ -147,6 +150,24 @@ class BinaryCovarionTest {
             assertEquals(expectedP[j], p[0][j], 1e-3);
         }
 
+    }
+
+    // hidden (slow) states 2 and 3 must be recorded as visible 0 and 1, not as '?' and '-'
+    @Test
+    void testSimulatedStatesAreVisible() {
+        Value<Number[]> vfreq = new Value<>("fVisibleStates", new Number[]{0.2, 0.8});
+        Value<Number[]> hfreq = new Value<>("fHiddenStates", new Number[]{0.5, 0.5});
+        Value<Double[][]> Q = new BinaryCovarion(alpha, s, vfreq, hfreq,
+                new Value<>("meanRate", 1.0)).apply();
+
+        Alignment a = new PhyloCTMC(tree, null, null, Q, null, null, new Value<>("L", 200),
+                new Value<>("dataType", Binary.getInstance()), null).sample().value();
+
+        for (int i = 0; i < a.ntaxa(); i++)
+            for (int j = 0; j < a.nchar(); j++) {
+                int state = a.getState(i, j);
+                assertTrue(state == 0 || state == 1, "hidden state leaked: " + state);
+            }
     }
 
 }
