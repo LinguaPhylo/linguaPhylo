@@ -1,7 +1,10 @@
 # lphy-phylospec: class design v3 — direct conversion
 
 This document specifies how a PhyloSpec script becomes a live, sample-able, loggable LPhy model,
-using as few classes and as little code as possible. v2 (`CLASS_DESIGN2.md`) used **tiled
+using as few classes and as little code as possible. An earlier design, v2, was never built and is
+no longer in the tree; references below such as "v2 §3.2" point to
+[`CLASS_DESIGN2.md` at `60b87b02`](https://github.com/LinguaPhylo/linguaPhylo/blob/60b87b02/lphy-phylospec/CLASS_DESIGN2.md).
+v2 used **tiled
 conversion**: `phylospec-core`'s tiling framework matched tiles to the AST, and each tile built one
 LPhy object. v3 uses **direct conversion**: one visitor walks the type-checked AST and builds the
 LPhy objects itself, with no tiles. It keeps every feature of v2 (§6).
@@ -77,6 +80,12 @@ each of these becomes a plain line of visitor code:
 | A tile cannot see inside the tiles below it | `LPhyCall` + `LPhyCallBuilder`, so that `IIDTile` can read the inner call (v2 §1.6, §4) | `IID` reads its inner `Expr.Call` directly |
 | A statement referenced later is applied through the statement that references it | Ordering depends on `EvaluateTiles`' variable jumps and memoization | Statements run in source order; a variable converts its definition on first use (§3.3) |
 | Multi-statement shapes are matched by templates | `ObservedAsTile` as a `TemplateTile` (v2 §2.3) | One `visitObservedAsStmt` method |
+
+PhyloSpec's BEAST 3 integration (`phylospec/integrations/beast3`) does use tiling, and needs it:
+`BeastCoreTileLibrary` registers 79 tile classes, because BEAST has several translations for one
+construct (e.g. `LogNormalTile` vs. `LogNormalRealSpaceTile`, or a strict vs. a relaxed clock) and must
+pick operators and loggers to suit the model. LPhy has exactly one translation for each construct and
+samples and logs any model the same way, so for LPhy tiling would always return its only candidate.
 
 **When to reconsider tiling.** Bring it back only if LPhy acquires a real choice between translations:
 for example, several LPhy generators or Java shapes for the same PhyloSpec construct that must be

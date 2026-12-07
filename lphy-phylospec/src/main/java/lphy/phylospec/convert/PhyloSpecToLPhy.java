@@ -279,7 +279,7 @@ public class PhyloSpecToLPhy implements AstVisitor<Void, Object, Void> {
                         ? ParserUtils.getMatchingGenerativeDistributions(g.lphyName(), new LinkedHashMap<>(renamed))
                         : ParserUtils.getMatchingFunctions(g.lphyName(), new LinkedHashMap<>(renamed));
             } catch (RuntimeException e) {
-                tried.add(g.lphyName() + ": the argument types do not match (" + argumentTypes(renamed) + ")");
+                tried.add(g.lphyName() + ": " + whyRejected(e, renamed));
                 continue;
             }
             int before = matches.size();
@@ -288,7 +288,9 @@ public class PhyloSpecToLPhy implements AstVisitor<Void, Object, Void> {
                     matches.add(new Match(generator, renamed));
             }
             if (matches.size() == before)
-                tried.add(g.lphyName() + ": no constructor matches these arguments (a required one is missing)");
+                tried.add(g.lphyName() + (found.isEmpty()
+                        ? ": no constructor matches these arguments (a required one is missing)"
+                        : ": the constructor failed with these arguments (see the log above)"));
         }
 
         if (matches.isEmpty())
@@ -326,6 +328,17 @@ public class PhyloSpecToLPhy implements AstVisitor<Void, Object, Void> {
     }
 
     // "name: Type, ..." of the given arguments, for the hint
+    /**
+     * Why ParserUtils rejected a candidate generator. Its "No match" means the argument types do not fit;
+     * any other exception is reported with its own class and message.
+     */
+    static String whyRejected(RuntimeException e, Map<String, Value> arguments) {   // package-private for tests
+        String message = e.getMessage();
+        if (message != null && message.contains("No match"))
+            return "the argument types do not match (" + argumentTypes(arguments) + ")";
+        return e.getClass().getSimpleName() + (message == null ? "" : ": " + message);
+    }
+
     private static String argumentTypes(Map<String, Value> arguments) {
         return arguments.entrySet().stream()
                 .map(entry -> entry.getKey() + ": " + (entry.getValue().value() == null ? "null"

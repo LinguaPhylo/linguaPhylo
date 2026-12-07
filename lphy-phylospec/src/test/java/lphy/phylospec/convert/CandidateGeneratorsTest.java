@@ -50,4 +50,23 @@ class CandidateGeneratorsTest {
         String hint = e.toError(null).hint();
         assertTrue(hint.contains("Geometric: the argument types do not match (p: Integer)"), hint);
     }
+
+    @Test
+    void failingConstructorIsNamedInTheHint() {
+        // p = 1.5 fits Geometric's Double, but its constructor rejects a probability above 1
+        TileApplicationError e = assertThrows(TileApplicationError.class,
+                () -> construct(List.of(GEOMETRIC), 1.5));
+        String hint = e.toError(null).hint();
+        assertTrue(hint.contains("Geometric: the constructor failed with these arguments"), hint);
+    }
+
+    @Test
+    void otherExceptionsKeepTheirOwnMessage() {
+        Map<String, Value> arguments = Map.of("p", new Value<>(null, 1));
+        assertEquals("the argument types do not match (p: Integer)", PhyloSpecToLPhy.whyRejected(
+                new RuntimeException("ERROR! No match in 'Geometric' constructor arguments"), arguments));
+        assertEquals("IllegalArgumentException: argument type mismatch", PhyloSpecToLPhy.whyRejected(
+                new IllegalArgumentException("argument type mismatch"), arguments));
+        assertEquals("NullPointerException", PhyloSpecToLPhy.whyRejected(new NullPointerException(), arguments));
+    }
 }
