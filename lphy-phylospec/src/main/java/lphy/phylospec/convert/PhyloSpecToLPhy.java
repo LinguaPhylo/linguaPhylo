@@ -8,8 +8,6 @@ import lphy.core.model.Value;
 import lphy.core.parser.ObservationUtils;
 import lphy.core.parser.ParserUtils;
 import lphy.core.parser.REPL;
-import lphy.core.parser.argument.Argument;
-import lphy.core.parser.argument.ArgumentUtils;
 import lphy.core.parser.function.ExpressionNode1Arg;
 import lphy.core.parser.function.ExpressionNode2Args;
 import lphy.core.parser.function.MethodCall;
@@ -18,7 +16,6 @@ import lphy.core.parser.graphicalmodel.GraphicalModel;
 import lphy.core.parser.graphicalmodel.ValueCreator;
 import lphy.core.vectorization.IID;
 import lphy.core.vectorization.VectorizedDistribution;
-import lphy.core.vectorization.VectorizedFunction;
 import lphy.phylospec.convert.PhyloSpecNames.IIDShorthand;
 import lphy.phylospec.convert.PhyloSpecNames.LPhyGenerator;
 import lphy.phylospec.convert.PhyloSpecNames.MethodCallEntry;
@@ -28,10 +25,10 @@ import org.phylospec.lexer.TokenType;
 import org.phylospec.tiling.errors.TileApplicationError;
 import org.phylospec.typeresolver.VariableResolver;
 
-import java.lang.reflect.Constructor;
 import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Converts a type-checked PhyloSpec AST into an LPhy model held in a {@link REPL}: each statement
@@ -263,7 +260,7 @@ public class PhyloSpecToLPhy implements AstVisitor<Void, Object, Void> {
     private record Match(Generator generator, Map<String, Value> arguments) {}
 
     /** Builds a generator the way LPhy's parser does for a hand-written call, via {@link ParserUtils}. */
-    private Object construct(AstNode node, String phylospecName, Map<String, Value> arguments) {
+    Object construct(AstNode node, String phylospecName, Map<String, Value> arguments) {   // package-private for tests
         List<Match> matches = new ArrayList<>();
         List<String> tried = new ArrayList<>();   // why each candidate was rejected, for the hint
         for (LPhyGenerator g : names.generators(phylospecName)) {
@@ -273,17 +270,25 @@ public class PhyloSpecToLPhy implements AstVisitor<Void, Object, Void> {
                         + String.join(", ", g.argumentRename().keySet()) + ")");
                 continue;
             }
-            // ParserUtils canonicalises deprecated keys in place, so give each call its own map
-            List<Generator> found = g.kind() == PhyloSpecNames.Kind.DISTRIBUTION
-                    ? ParserUtils.getMatchingGenerativeDistributions(g.lphyName(), new LinkedHashMap<>(renamed))
-                    : ParserUtils.getMatchingFunctions(g.lphyName(), new LinkedHashMap<>(renamed));
+            // ParserUtils canonicalises deprecated keys in place, so give each call its own map.
+            // It also checks the argument types, and throws "No match" when they do not fit:
+            // record why, and try the next candidate.
+            List<Generator> found;
+            try {
+                found = g.kind() == PhyloSpecNames.Kind.DISTRIBUTION
+                        ? ParserUtils.getMatchingGenerativeDistributions(g.lphyName(), new LinkedHashMap<>(renamed))
+                        : ParserUtils.getMatchingFunctions(g.lphyName(), new LinkedHashMap<>(renamed));
+            } catch (RuntimeException e) {
+                tried.add(g.lphyName() + ": the argument types do not match (" + argumentTypes(renamed) + ")");
+                continue;
+            }
             int before = matches.size();
             for (Generator generator : found) {
-                if (generator != null && acceptsTypes(generator, renamed))
+                if (generator != null)   // null: the constructor itself failed, and ParserUtils has logged why
                     matches.add(new Match(generator, renamed));
             }
             if (matches.size() == before)
-                tried.add(g.lphyName() + ": no constructor matches these arguments (a missing one, or a type)");
+                tried.add(g.lphyName() + ": no constructor matches these arguments (a required one is missing)");
         }
 
         if (matches.isEmpty())
@@ -320,19 +325,12 @@ public class PhyloSpecToLPhy implements AstVisitor<Void, Object, Void> {
                 .findFirst().orElse("?");
     }
 
-    // ParserUtils matches names only: drop a direct match whose parameter types reject the values
-    private static boolean acceptsTypes(Generator generator, Map<String, Value> arguments) {
-        if (generator instanceof IID || generator instanceof VectorizedDistribution
-                || generator instanceof VectorizedFunction)
-            return true;   // ParserUtils has already type-checked these against the component type
-        for (Constructor<?> constructor : generator.getClass().getConstructors()) {
-            List<Argument> parameters = ArgumentUtils.getArguments(constructor);
-            boolean accepts = arguments.entrySet().stream().allMatch(entry -> parameters.stream().anyMatch(p ->
-                    p.name.equals(entry.getKey()) && (entry.getValue().value() == null
-                            || p.type.isAssignableFrom(entry.getValue().value().getClass()))));
-            if (accepts) return true;
-        }
-        return false;
+    // "name: Type, ..." of the given arguments, for the hint
+    private static String argumentTypes(Map<String, Value> arguments) {
+        return arguments.entrySet().stream()
+                .map(entry -> entry.getKey() + ": " + (entry.getValue().value() == null ? "null"
+                        : entry.getValue().value().getClass().getSimpleName()))
+                .collect(Collectors.joining(", "));
     }
 
     /** IID(base, num): LPhy writes it as a replicates argument on the base distribution's own call. */

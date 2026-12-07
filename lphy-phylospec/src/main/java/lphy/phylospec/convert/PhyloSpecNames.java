@@ -100,6 +100,12 @@ public final class PhyloSpecNames {
                 new ArrayList<>(LoaderManager.getAllFunctionsClasses()));
     }
 
+    /** Builds an index of the given generators only, with the usual math functions and operators; for tests. */
+    static PhyloSpecNames of(Map<String, List<LPhyGenerator>> generators) {
+        return new PhyloSpecNames(Map.copyOf(generators),
+                buildMathFunctions(), buildBinaryOperators(), buildUnaryOperators());
+    }
+
     /** Builds the index from the given classes only; used by {@link #load()} and by tests. */
     static PhyloSpecNames load(Collection<? extends Class<?>> distributionClasses,
                                Collection<? extends Class<?>> functionClasses) {
