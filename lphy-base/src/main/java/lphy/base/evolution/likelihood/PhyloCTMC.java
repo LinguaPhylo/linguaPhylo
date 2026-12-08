@@ -4,6 +4,7 @@ import jebl.evolution.sequences.SequenceType;
 import lphy.base.distribution.Categorical;
 import lphy.base.evolution.alignment.Alignment;
 import lphy.base.evolution.alignment.SimpleAlignment;
+import lphy.base.evolution.substitutionmodel.HiddenStateModel;
 import lphy.base.evolution.substitutionmodel.RateMatrix;
 import lphy.base.evolution.tree.TimeTree;
 import lphy.core.model.Generator;
@@ -97,6 +98,11 @@ public class PhyloCTMC extends AbstractPhyloCTMC {
             return true;
         }
         return false;
+    }
+
+    @Override
+    protected int[] getVisibleStates() {
+        return getQValue().getGenerator() instanceof HiddenStateModel h ? h.visibleStates() : null;
     }
 
     @Override

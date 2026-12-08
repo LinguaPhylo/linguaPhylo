@@ -18,7 +18,7 @@ import lphy.core.model.datatype.DoubleArray2DValue;
  *
  * This implements the BEAST mode in BEAST 2.
  */
-public class BinaryCovarion extends RateMatrix {
+public class BinaryCovarion extends RateMatrix implements HiddenStateModel {
 
     public static final String AlphaParamName = "alpha";
     public static final String SwitchRateParamName = "s";
@@ -39,6 +39,11 @@ public class BinaryCovarion extends RateMatrix {
         setParam(SwitchRateParamName, s);
         setParam(vfreqParamName, vfreq);
         setParam(hfreqParamName, hfreq);
+    }
+
+    @Override
+    public int[] visibleStates() {
+        return new int[]{0, 1, 0, 1}; // slow 0, slow 1, fast 0, fast 1
     }
 
     @GeneratorInfo(name = "binaryCovarion", verbClause = "is", narrativeName = "Binary Covarion model",

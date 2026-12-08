@@ -47,6 +47,7 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
     protected Value<Double[]> rootFreqs;
     protected SortedMap<String, Integer> idMap = new TreeMap<>();
     protected double[][] transProb;
+    private int[] toVisible;
     private EigenDecomposition decomposition;
     protected EigenSystem complexEigenSystem;
     protected EigenDecompositionExt complexDecomposition;
@@ -111,6 +112,11 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
         return false;
     }
 
+    // maps Q's states to the states written to the alignment; null writes them unchanged
+    protected int[] getVisibleStates() {
+        return null;
+    }
+
     // shared code in setup()
     protected void computePAndRootFreqs() {
         idMap.clear();
@@ -155,6 +161,11 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
             getComplexEigen(numStates, Qm);
         }
 
+        toVisible = getVisibleStates();
+        if (toVisible != null && toVisible.length != numStates)
+            throw new IllegalArgumentException("visibleStates() has " + toVisible.length +
+                    " entries but Q has " + numStates + " states");
+
         rootFreqs = freq;
         if (rootFreqs == null) {
             rootFreqs = computeEquilibrium(transProb);
@@ -165,8 +176,7 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
                                 int pos, double[][] transProb, double clockRate, double siteRate) {
 
         if (node.isLeaf() || (node.isSingleChildNonOrigin() && node.getId() != null)) {
-            // map hidden states to visible ones, e.g. covarion 0-slow(2)->0, 1-slow(3)->1
-            alignment.setState(node.getLeafIndex(), pos, nodeState % alignment.getCanonicalStateCount());
+            alignment.setState(node.getLeafIndex(), pos, toVisible == null ? nodeState : toVisible[nodeState]);
         }
         List<TimeTreeNode> children = node.getChildren();
         for (TimeTreeNode child : children) {
