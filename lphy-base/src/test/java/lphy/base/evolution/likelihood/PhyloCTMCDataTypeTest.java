@@ -93,7 +93,7 @@ class PhyloCTMCDataTypeTest {
                 new Case("f81", "f81(" + NUC_FREQ + ")", NUC, nucleotide, 4),
                 new Case("hky", "hky(kappa=4.0, " + NUC_FREQ + ")", NUC, nucleotide, 4),
                 new Case("hky, default dataType", "hky(kappa=4.0, " + NUC_FREQ + ")", null, nucleotide, 4),
-                // tn93 is not registered, so a script cannot call it; TN93Test checks its rate matrix
+                new Case("tn93", "tn93(kappa1=2.0, kappa2=6.0, " + NUC_FREQ + ")", NUC, nucleotide, 4),
                 new Case("gtr", "gtr(rates=[1.0, 2.0, 1.0, 1.0, 2.0, 1.0], " + NUC_FREQ + ")", NUC, nucleotide, 4),
                 new Case("generalTimeReversible, 4 states",
                         "generalTimeReversible(rates=[1.0, 2.0, 1.0, 1.0, 2.0, 1.0], " + NUC_FREQ + ")",
