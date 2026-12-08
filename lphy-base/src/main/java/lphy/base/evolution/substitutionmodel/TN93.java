@@ -37,17 +37,17 @@ public class TN93 extends RateMatrix {
     }
 
 
-    @GeneratorInfo(name = "tn93", verbClause = "is", narrativeName = "HKY model",
+    @GeneratorInfo(name = "tn93", verbClause = "is", narrativeName = "TN93 model",
             category = GeneratorCategory.RATE_MATRIX,
             description = "The TN93 instantaneous rate matrix. Takes kappa1, kappa2 and base frequencies and produces an Tamura-Nei-93 rate matrix.")
     public Value<Double[][]> apply() {
         Value<Double> kappa1 = getKappa1();
         Value<Double> kappa2 = getKappa2();
         Value<Double[]> freq = getParams().get(freqParamName);
-        return new DoubleArray2DValue(getName() + "(" + kappa1.getLabel() + ", " + kappa2.getLabel() + ", " + freq.getLabel() + ")", hky(kappa1.value(), kappa2.value(), freq.value()), this);
+        return new DoubleArray2DValue(getName() + "(" + kappa1.getLabel() + ", " + kappa2.getLabel() + ", " + freq.getLabel() + ")", tn93(kappa1.value(), kappa2.value(), freq.value()), this);
     }
 
-    private Double[][] hky(double kappa1, double kappa2, Double[] freqs) {
+    private Double[][] tn93(double kappa1, double kappa2, Double[] freqs) {
 
         int numStates = 4;
 
@@ -63,8 +63,9 @@ public class TN93 extends RateMatrix {
 
         for (int i = 0; i < numStates; i++) {
             for (int j = 0; j < numStates; j++) {
-                totalRates[i] += Q[i][j];
+                totalRates[i] += Q[i][j];   // the diagonal is still 0.0 here
             }
+            Q[i][i] = -totalRates[i];
         }
 
         normalize(freqs, Q);
