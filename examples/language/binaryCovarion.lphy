@@ -11,5 +11,6 @@ model {
   Q = binaryCovarion(alpha=alpha, s=switchRate, vfreq=[0.2, 0.8], hfreq=[0.5, 0.5]);
 
   ψ ~ Yule(lambda=birthRate, n=n);
-  D ~ PhyloCTMC(tree=ψ, L=L, Q=Q, dataType=binaryDataType());
+  // all-absent cognate sites are unobservable
+  D ~ PhyloCTMC(tree=ψ, L=L, Q=Q, dataType=binaryDataType(), ascertainment="absent");
 }

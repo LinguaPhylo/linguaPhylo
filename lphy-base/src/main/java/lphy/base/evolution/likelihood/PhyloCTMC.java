@@ -32,9 +32,16 @@ public class PhyloCTMC extends AbstractPhyloCTMC {
     Value<Double[][]> Q; // to keep the input Value<Double[][]>
     Value<Double[]> siteRates;
     Value<Alignment> rootSeq;
+    Value<String> ascertainment;
 
     public static final String QParamName = "Q";
     public static final String siteRatesParamName = "siteRates";
+    public static final String ascertainmentParamName = "ascertainment";
+    // all-0 sites are unobserved, e.g. cognate absence
+    public static final String ASC_ABSENT = "absent";
+    // all constant sites are unobserved, e.g. Lewis Mkv
+    public static final String ASC_VARIABLE = "variable";
+    private static final int MAX_ASC_ATTEMPTS = 10000;
 
 
     public PhyloCTMC(@ParameterInfo(name = AbstractPhyloCTMC.treeParamName, verb = "on", narrativeName = "phylogenetic time tree", description = "the time tree.") Value<TimeTree> tree,
@@ -47,11 +54,16 @@ public class PhyloCTMC extends AbstractPhyloCTMC {
                              description = "length of the alignment", optional = true) Value<Integer> L,
                      @ParameterInfo(name = AbstractPhyloCTMC.dataTypeParamName, description = "the data type used for simulations, default to nucleotide",
                              narrativeName = "data type used for simulations", optional = true) Value<SequenceType> dataType,
-                     @ParameterInfo(name = AbstractPhyloCTMC.rootSeqParamName, narrativeName="root sequence", description = "root sequence, defaults to root sequence generated from equilibrium frequencies.", optional = true) Value<Alignment> rootSeq) {
+                     @ParameterInfo(name = AbstractPhyloCTMC.rootSeqParamName, narrativeName="root sequence", description = "root sequence, defaults to root sequence generated from equilibrium frequencies.", optional = true) Value<Alignment> rootSeq,
+                     @ParameterInfo(name = ascertainmentParamName, description = "ascertainment correction: \"" + ASC_ABSENT +
+                             "\" if all-0 sites are unobservable (e.g. cognate data), \"" + ASC_VARIABLE +
+                             "\" if all constant sites are unobservable (e.g. Lewis Mkv). Sites are simulated conditional on being observable.",
+                             optional = true) Value<String> ascertainment) {
 
         super(tree, mu, rootFreq, branchRates, L, dataType);
         this.Q = Q;
         this.siteRates = siteRates;
+        this.ascertainment = ascertainment;
 
         if (rootSeq != null) {
             this.rootSeq = rootSeq;
@@ -75,6 +87,10 @@ public class PhyloCTMC extends AbstractPhyloCTMC {
                         " is not equal to alignment length " + AbstractPhyloCTMC.LParamName + " = " + alignmentLength);
             }
         }
+        String asc = getAscertainment();
+        if (asc != null && !asc.equals(ASC_ABSENT) && !asc.equals(ASC_VARIABLE))
+            throw new IllegalArgumentException(ascertainmentParamName + " must be \"" + ASC_ABSENT +
+                    "\" or \"" + ASC_VARIABLE + "\", but was \"" + asc + "\"");
     }
 
     @Override
@@ -111,6 +127,7 @@ public class PhyloCTMC extends AbstractPhyloCTMC {
         if (L != null) map.put(AbstractPhyloCTMC.LParamName, L);
         if (dataType != null) map.put(AbstractPhyloCTMC.dataTypeParamName, dataType);
         if (rootSeq != null) map.put(AbstractPhyloCTMC.rootSeqParamName, rootSeq);
+        if (ascertainment != null) map.put(ascertainmentParamName, ascertainment);
         return map;
     }
 
@@ -126,6 +143,7 @@ public class PhyloCTMC extends AbstractPhyloCTMC {
             //        else if (paramName.equals(stateNamesParamName)) stateNames = value;
         else if (paramName.equals(AbstractPhyloCTMC.dataTypeParamName)) dataType = value;
         else if (paramName.equals(AbstractPhyloCTMC.rootSeqParamName)) rootSeq = value;
+        else if (paramName.equals(ascertainmentParamName)) ascertainment = value;
         else throw new RuntimeException("Unrecognised parameter name: " + paramName);
     }
 
@@ -149,21 +167,37 @@ public class PhyloCTMC extends AbstractPhyloCTMC {
 
         double mu = (this.clockRate == null) ? 1.0 : ValueUtils.doubleValue(clockRate);
 
+        String asc = getAscertainment();
         for (int i = 0; i < length; i++) {
-            if (rootSeq != null) {
-                // use simulated or user specified root sequence
-                int rootState = rootSeq.value().getState(0, i); // root taxon is 0
+            int attempts = 0;
+            // rejection sampling: redraw the site until it is observable
+            do {
+                if (++attempts > MAX_ASC_ATTEMPTS)
+                    throw new RuntimeException("Failed to simulate an observable site under " + ascertainmentParamName +
+                            "=\"" + asc + "\" after " + MAX_ASC_ATTEMPTS + " attempts. The tree or rates may be too small.");
+                // use simulated or user specified root sequence (root taxon is 0)
+                int rootState = rootSeq != null ? rootSeq.value().getState(0, i) :
+                        Categorical.sample(rootFreqs.value(), random);
                 traverseTree(tree.value().getRoot(), rootState, a, i, transProb, mu,
                         (siteRates == null) ? 1.0 : siteRates.value()[i]);
-            } else {
-                int rootState = Categorical.sample(rootFreqs.value(), random);
-                traverseTree(tree.value().getRoot(), rootState, a, i, transProb, mu,
-                        (siteRates == null) ? 1.0 : siteRates.value()[i]);
-            }
-
+            } while (isUnobservable(a, i, asc));
         }
 
         return new RandomVariable<>("D", a, this);
+    }
+
+    // true if site is a pattern excluded by the ascertainment scheme
+    static boolean isUnobservable(Alignment a, int site, String asc) {
+        if (asc == null) return false;
+        int first = a.getState(0, site);
+        if (asc.equals(ASC_ABSENT) && first != 0) return false;
+        for (int t = 1; t < a.ntaxa(); t++)
+            if (a.getState(t, site) != first) return false;
+        return true;
+    }
+
+    public String getAscertainment() {
+        return ascertainment == null ? null : ascertainment.value();
     }
 
     public Value<Double[]> getSiteRates() {

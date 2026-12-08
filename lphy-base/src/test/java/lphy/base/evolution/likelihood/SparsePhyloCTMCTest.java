@@ -176,7 +176,7 @@ public class SparsePhyloCTMCTest {
         SparsePhyloCTMC sparse = new SparsePhyloCTMC(treeValue,new Value<>("", 1), null, QValue,null,null, new Value<>("", L), null, new Value<>("",rootSeq));
         Alignment observe = sparse.sample().value();
 
-        PhyloCTMC phylo = new PhyloCTMC(treeValue, new Value<>("", 1), null, QValue,null,null, new Value<>("", L), null, new Value<>("",rootSeq));
+        PhyloCTMC phylo = new PhyloCTMC(treeValue, new Value<>("", 1), null, QValue,null,null, new Value<>("", L), null, new Value<>("",rootSeq), null);
         Alignment theory = phylo.sample().value();
 
         // calculate probs
@@ -251,7 +251,7 @@ public class SparsePhyloCTMCTest {
 
         // no root sequence: both sample it from the root frequencies
         Alignment s = new SparsePhyloCTMC(treeValue, mu, null, Q, siteRates, null, Lv, null, null).sample().value();
-        Alignment p = new PhyloCTMC(treeValue, mu, null, Q, siteRates, null, Lv, null, null).sample().value();
+        Alignment p = new PhyloCTMC(treeValue, mu, null, Q, siteRates, null, Lv, null, null, null).sample().value();
 
         String[] names = t.getTaxaNames();
         for (int i = 0; i < names.length; i++) {

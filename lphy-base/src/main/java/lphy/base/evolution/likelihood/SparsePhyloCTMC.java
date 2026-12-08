@@ -58,7 +58,7 @@ public class SparsePhyloCTMC extends PhyloCTMC {
             @ParameterInfo(name = AbstractPhyloCTMC.dataTypeParamName, description = "the data type used for simulations, default to nucleotide",
                     narrativeName = "data type used for simulations", optional = true) Value<SequenceType> dataType,
             @ParameterInfo(name = AbstractPhyloCTMC.rootSeqParamName, narrativeName="root sequence", description = "root sequence, defaults to root sequence generated from the root frequencies.", optional = true) Value<Alignment> rootSeq) {
-        super(tree, mu, rootFreq, Q, siteRates, branchRates, L, dataType, rootSeq);
+        super(tree, mu, rootFreq, Q, siteRates, branchRates, L, dataType, rootSeq, null);
     }
 
     // ======================================================================
