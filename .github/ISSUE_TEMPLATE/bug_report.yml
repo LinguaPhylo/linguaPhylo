@@ -1,0 +1,37 @@
+name: Bug report
+description: Something in LPhy gives a wrong result, an error, or crashes.
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened
+      description: What went wrong, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: script
+    attributes:
+      label: Minimal script
+      description: The shortest `.lphy` script, or Java code, that shows the problem. It often becomes the unit test for the fix.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Error or output
+      description: The error message and stack trace, or the wrong output.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: LPhy version
+      description: The release (e.g. 1.8.1) or the commit you built from.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system and Java version; any LPhy extensions in use (e.g. LPhyBEAST, phylonco).

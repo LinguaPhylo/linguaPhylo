@@ -61,6 +61,8 @@ The source can be found here: [https://github.com/LinguaPhylo/LPhyBeast](https:/
 
 ## Developer note
 
+- [Contributing guidelines](.github/CONTRIBUTING.md)
+
 - [LPhy developer note](DEV_NOTE.md)
 
 - [LPhyBEAST developer note](https://github.com/LinguaPhylo/LPhyBeast/blob/master/DEV_NOTE.md)

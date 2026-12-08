@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: LPhy homepage and tutorials
+    url: https://linguaphylo.github.io/
+    about: Documentation and tutorials for using LPhy.
