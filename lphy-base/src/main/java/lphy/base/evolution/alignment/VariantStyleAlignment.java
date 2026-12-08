@@ -37,7 +37,7 @@ public class VariantStyleAlignment extends AbstractAlignment {
 
     @Override
     public void setState(int taxon, int position, Integer state) {
-        if (state < 0 || state > getStateCount())
+        if (state < 0 || state >= getStateCount())
             throw new IllegalArgumentException("Illegal to set a " + sequenceType.getName() +
                     " state outside of the range [0, " + (sequenceType.getStateCount() - 1) + "] ! state = " + state);
 
