@@ -89,7 +89,7 @@ public class LPhyBaseImpl extends LPhyCoreImpl { //implements LPhyExtension {
     public List<Class<? extends BasicFunction>> declareFunctions() {
         return Arrays.asList(ARange.class, ArgI.class,
                 // Substitution models
-                JukesCantor.class, K80.class, F81.class, HKY.class, TN93.class, GTR.class,
+                JukesCantor.class, K80.class, F81.class, HKY.class, GTR.class,
                 GeneralTimeReversible.class, LewisMK.class, BinaryCovarion.class,
                 // Empirical amino acid models
                 WAG.class, LG.class, JTT.class, Dayhoff.class, DCMut.class,

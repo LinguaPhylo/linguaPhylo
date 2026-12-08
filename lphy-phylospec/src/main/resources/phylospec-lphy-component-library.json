@@ -4542,32 +4542,6 @@
         "description" : "the taxa value (i.e. alignment or tree)."
       } ]
     }, {
-      "name" : "tn93",
-      "description" : "The TN93 instantaneous rate matrix. Takes kappa1, kappa2 and base frequencies and produces an Tamura-Nei-93 rate matrix.",
-      "namespace" : "lphy.base.evolution.substitutionmodel",
-      "generatedType" : "Double[][]",
-      "arguments" : [ {
-        "name" : "kappa1",
-        "type" : "Double",
-        "required" : true,
-        "description" : "the rate of A<->G transition in the TN93 process."
-      }, {
-        "name" : "kappa2",
-        "type" : "Double",
-        "required" : true,
-        "description" : "the rate of C<->T transition in the TN93 process."
-      }, {
-        "name" : "freq",
-        "type" : "Double[]",
-        "required" : true,
-        "description" : "the base frequencies."
-      }, {
-        "name" : "meanRate",
-        "type" : "Number",
-        "required" : false,
-        "description" : "the mean rate of the process. default 1.0"
-      } ]
-    }, {
       "name" : "toDesignMatrix",
       "description" : "Convert a table from readDelim into a Double[][] design matrix for generalLinearFunction. Supports long formats (deme/interval or from/to/interval columns) and MASCOT matrix formats (Ne vector, Ne time-variant matrix, square migration matrix, time-variant migration matrix). Format is auto-detected from column names. Rows are sorted in canonical order. Use nIntervals to tile static predictors across time intervals for use with cbind.",
       "namespace" : "lphy.base.function.io",
