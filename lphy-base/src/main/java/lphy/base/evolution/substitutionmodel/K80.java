@@ -54,8 +54,8 @@ public class K80 extends RateMatrix {
                     } else {
                         Q[i][j] = 1.0;
                     }
+                    totalRates[i] += Q[i][j];
                 }
-                totalRates[i] += Q[i][j];
             }
             Q[i][i] = -totalRates[i];
         }
