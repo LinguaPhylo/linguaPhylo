@@ -1,0 +1,6 @@
+κ1 ~ LogNormal(meanlog=1.0, sdlog=0.5);
+κ2 ~ LogNormal(meanlog=1.5, sdlog=0.5);
+π ~ Dirichlet(conc=[2.0,2.0,2.0,2.0]);
+Θ ~ LogNormal(meanlog=3.0, sdlog=1.0);
+ψ ~ Coalescent(n=16, theta=Θ);
+D ~ PhyloCTMC(L=200, Q=tn93(kappa1=κ1, kappa2=κ2, freq=π), tree=ψ);
