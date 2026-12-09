@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li>it has the expected data type;</li>
  *   <li>every cell is one of the states the model emits: no gap, unknown or ambiguity code leaks in;</li>
  *   <li>every one of those states occurs, so no states have been folded together;</li>
- *   <li>the state frequencies at the tips match the stationary distribution of Q.</li>
+ *   <li>the state frequencies at the tips match the stationary distribution of Q, within 4 standard errors.</li>
  * </ol>
  * Check 4 is what catches a wrong mapping from Q's states to the alignment's states: a mapping that
  * still gives valid states would pass 2 and 3, but changes the frequencies.
@@ -43,8 +43,10 @@ class PhyloCTMCDataTypeTest {
     private static final int SEED = 777;
     private static final int TAXA = 16;
     private static final int SITES = 2000;
-    // the largest allowed difference between a state's frequency at the tips and in Q's stationary distribution
-    private static final double FREQ_TOLERANCE = 0.04;
+    // How many standard errors a state's frequency at the tips may differ from Q's stationary distribution.
+    // Sites are independent but the tips at one site are not, so the standard error of a tip frequency p is
+    // at most sqrt(p(1-p)/SITES): about 0.04 allowed for nucleotides, 0.01 to 0.03 for amino acids.
+    private static final double FREQ_STANDARD_ERRORS = 4;
 
     private static final String NUC = "nucleotides()";
     private static final String AA = "aminoAcids()";
@@ -229,8 +231,10 @@ class PhyloCTMCDataTypeTest {
         for (int s = 0; s < pi.length; s++)
             expected[c.visibleState().applyAsInt(s)] += pi[s];
         double cells = (double) TAXA * SITES;
-        for (int s = 0; s < counts.length; s++)
-            assertEquals(expected[s], counts[s] / cells, FREQ_TOLERANCE, "frequency of state " + s);
+        for (int s = 0; s < counts.length; s++) {
+            double tolerance = FREQ_STANDARD_ERRORS * Math.sqrt(expected[s] * (1 - expected[s]) / SITES);
+            assertEquals(expected[s], counts[s] / cells, tolerance, "frequency of state " + s);
+        }
     }
 
     /** Solves pi Q = 0 with sum(pi) = 1 by Gaussian elimination with partial pivoting. */
