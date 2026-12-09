@@ -43,9 +43,12 @@ class PhyloCTMCDataTypeTest {
     private static final int SEED = 777;
     private static final int TAXA = 16;
     private static final int SITES = 2000;
-    // How many standard errors a state's frequency at the tips may differ from Q's stationary distribution.
+    // How many standard errors a state's frequency at the tips may differ from Q's stationary distribution:
+    // a z-score margin, the same for every data type. It is not the number of states (4 for nucleotides);
+    // the number of states already tightens the tolerance through p, as more states give smaller frequencies.
     // Sites are independent but the tips at one site are not, so the standard error of a tip frequency p is
     // at most sqrt(p(1-p)/SITES): about 0.04 allowed for nucleotides, 0.01 to 0.03 for amino acids.
+    // The largest deviation with SEED is 2.27 standard errors, so 4 leaves room without depending on the seed.
     private static final double FREQ_STANDARD_ERRORS = 4;
 
     private static final String NUC = "nucleotides()";
