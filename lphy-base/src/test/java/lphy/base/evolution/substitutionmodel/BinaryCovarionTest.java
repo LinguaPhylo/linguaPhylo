@@ -152,7 +152,7 @@ class BinaryCovarionTest {
 
     }
 
-    // hidden (slow) states 2 and 3 must be recorded as visible 0 and 1, not as '?' and '-'
+    // fast states 2 and 3 must be recorded as visible 0 and 1, not as '?' and '-'
     @Test
     void testSimulatedStatesAreVisible() {
         Value<Number[]> vfreq = new Value<>("fVisibleStates", new Number[]{0.2, 0.8});

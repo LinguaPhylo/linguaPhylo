@@ -150,7 +150,6 @@ class PhyloCTMCDataTypeTest {
         checkAlignment(c);
     }
 
-    @Disabled("hidden states 2 and 3 are written as '?' and '-' until #585 is merged")
     @ParameterizedTest(name = "{0}")
     @MethodSource("hiddenStateCases")
     void hiddenStatesAreWrittenAsVisibleStates(Case c) {
