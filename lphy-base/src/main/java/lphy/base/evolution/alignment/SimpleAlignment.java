@@ -51,7 +51,7 @@ public class SimpleAlignment extends AbstractAlignment implements NarrativeName 
         if (sequenceType == null)
             throw new IllegalArgumentException("Please define SequenceType, not numStates !");
         // TODO how to distinguish imported alignment and simulated
-        if ( state < 0 ||  state > getStateCount() )
+        if ( state < 0 ||  state >= getStateCount() )
             throw new IllegalArgumentException("Illegal to set a " + sequenceType.getName() +
                     " state outside of the range [0, " + (sequenceType.getStateCount()-1) + "] ! state = " + state);
         alignment[taxon][position] = state;
