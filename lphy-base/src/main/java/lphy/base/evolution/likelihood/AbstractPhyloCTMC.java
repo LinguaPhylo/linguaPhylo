@@ -258,14 +258,19 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
      * subtracts, it stays accurate when some rates are many orders of magnitude smaller than others, e.g. a
      * covarion model with a tiny switching rate, and it doesn't depend on how fast Q's rates are.
      * It works on Q's exact rates, not on P(t), whose rounding errors would hide rates that small.
+     * <p>
+     * GTH needs every state to reach every other. When some states are never returned to (transient states,
+     * e.g. before an absorbing state), the equilibrium lives on the one closed group of states that is never
+     * left: GTH runs on that group, and the other states get 0. With two or more closed groups there is no
+     * unique equilibrium.
      *
-     * @param transProb working space, overwritten here: Q's off-diagonal rates, then the elimination
-     *                  (its diagonal is never used)
+     * @param transProb working space, overwritten here: the rates within the closed group, then the
+     *                  elimination (its diagonal is never used)
      */
     private Value<Double[]> computeEquilibrium(double[][] transProb) {
         final Double[][] Qm = getQ();
         final int n = Qm.length;
-        final double[][] a = transProb;
+        final double[][] rates = new double[n][n];
         for (int i = 0; i < n; i++)
             for (int j = 0; j < n; j++) {
                 if (i == j) continue;
@@ -273,31 +278,36 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
                 if (!(rate >= 0)) // also rejects NaN
                     throw new IllegalArgumentException("Q[" + i + "][" + j + "] = " + rate +
                             " is not a valid rate (it must be a number >= 0). Q = " + Arrays.deepToString(Qm));
-                a[i][j] = rate;
+                rates[i][j] = rate;
             }
 
-        // eliminate states n-1, ..., 1
-        for (int k = n - 1; k > 0; k--) {
+        // the closed group: the states that every state they reach can reach back
+        final int[] group = closedGroup(rates, Qm);
+        final int m = group.length;
+
+        // GTH on the closed group, in the working space
+        final double[][] a = transProb;
+        for (int x = 0; x < m; x++)
+            for (int y = 0; y < m; y++)
+                if (x != y) a[x][y] = rates[group[x]][group[y]];
+        for (int k = m - 1; k > 0; k--) { // eliminate states m-1, ..., 1
             double out = 0.0; // total rate from k to the states not yet eliminated
             for (int j = 0; j < k; j++) out += a[k][j];
-            if (out == 0.0)
-                throw new IllegalArgumentException("Q has no unique equilibrium distribution (its states split into " +
-                        "groups that never reach each other), so the root frequencies can't be derived from it: " +
-                        "please give " + rootFreqParamName + ". Q = " + Arrays.deepToString(Qm));
             for (int i = 0; i < k; i++) a[i][k] /= out;
             for (int i = 0; i < k; i++)
                 for (int j = 0; j < k; j++)
                     if (i != j) a[i][j] += a[i][k] * a[k][j];
         }
-
         // back-substitution
-        double[] pi = new double[n];
-        pi[0] = 1.0;
+        double[] piGroup = new double[m];
+        piGroup[0] = 1.0;
         double total = 1.0;
-        for (int k = 1; k < n; k++) {
-            for (int i = 0; i < k; i++) pi[k] += pi[i] * a[i][k];
-            total += pi[k];
+        for (int k = 1; k < m; k++) {
+            for (int i = 0; i < k; i++) piGroup[k] += piGroup[i] * a[i][k];
+            total += piGroup[k];
         }
+        double[] pi = new double[n]; // 0 outside the closed group
+        for (int x = 0; x < m; x++) pi[group[x]] = piGroup[x];
 
         Double[] freqs = new Double[n];
         for (int i = 0; i < n; i++) {
@@ -308,6 +318,46 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
         }
 
         return new Value<>(null, freqs);
+    }
+
+    /**
+     * The states of Q's one closed group: a set of states that is never left, in which every state reaches
+     * every other. The equilibrium of Q is 0 outside it.
+     * @throws IllegalArgumentException if Q has two or more closed groups, so no unique equilibrium
+     */
+    private static int[] closedGroup(double[][] rates, Double[][] Qm) {
+        final int n = rates.length;
+        // reach[i][j]: j can be reached from i (each state reaches itself)
+        boolean[][] reach = new boolean[n][n];
+        for (int i = 0; i < n; i++) {
+            Deque<Integer> todo = new ArrayDeque<>();
+            reach[i][i] = true;
+            todo.push(i);
+            while (!todo.isEmpty()) {
+                int u = todo.pop();
+                for (int v = 0; v < n; v++)
+                    if (rates[u][v] > 0 && !reach[i][v]) {
+                        reach[i][v] = true;
+                        todo.push(v);
+                    }
+            }
+        }
+        // i is in a closed group if every state it reaches reaches it back
+        List<Integer> closed = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            boolean isClosed = true;
+            for (int j = 0; j < n && isClosed; j++)
+                if (reach[i][j] && !reach[j][i]) isClosed = false;
+            if (isClosed) closed.add(i);
+        }
+        // the closed states must all reach each other, i.e. form one group
+        int first = closed.get(0); // there is always at least one closed group
+        for (int j : closed)
+            if (!reach[first][j])
+                throw new IllegalArgumentException("Q has no unique equilibrium distribution (its states split into " +
+                        "groups that never reach each other), so the root frequencies can't be derived from it: " +
+                        "please give " + rootFreqParamName + ". Q = " + Arrays.deepToString(Qm));
+        return closed.stream().mapToInt(Integer::intValue).toArray();
     }
 
     private boolean isValidIntegers(Map<String, Integer> idMap) {
