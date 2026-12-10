@@ -168,7 +168,7 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
 
         rootFreqs = freq;
         if (rootFreqs == null) {
-            rootFreqs = computeEquilibrium(Qm);
+            rootFreqs = computeEquilibrium(transProb);
         }
     }
 
@@ -257,10 +257,15 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
      * using only additions and multiplications of the non-negative off-diagonal rates. Because it never
      * subtracts, it stays accurate when some rates are many orders of magnitude smaller than others, e.g. a
      * covarion model with a tiny switching rate, and it doesn't depend on how fast Q's rates are.
+     * It works on Q's exact rates, not on P(t), whose rounding errors would hide rates that small.
+     *
+     * @param transProb working space, overwritten here: Q's off-diagonal rates, then the elimination
+     *                  (its diagonal is never used)
      */
-    private Value<Double[]> computeEquilibrium(Double[][] Qm) {
+    private Value<Double[]> computeEquilibrium(double[][] transProb) {
+        final Double[][] Qm = getQ();
         final int n = Qm.length;
-        double[][] a = new double[n][n]; // off-diagonal rates; the diagonal is never used
+        final double[][] a = transProb;
         for (int i = 0; i < n; i++)
             for (int j = 0; j < n; j++) {
                 if (i == j) continue;
