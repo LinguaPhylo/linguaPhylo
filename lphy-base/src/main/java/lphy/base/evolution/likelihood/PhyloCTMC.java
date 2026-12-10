@@ -4,6 +4,7 @@ import jebl.evolution.sequences.SequenceType;
 import lphy.base.distribution.Categorical;
 import lphy.base.evolution.alignment.Alignment;
 import lphy.base.evolution.alignment.SimpleAlignment;
+import lphy.base.evolution.substitutionmodel.HiddenStateModel;
 import lphy.base.evolution.substitutionmodel.RateMatrix;
 import lphy.base.evolution.tree.TimeTree;
 import lphy.core.model.Generator;
@@ -40,7 +41,7 @@ public class PhyloCTMC extends AbstractPhyloCTMC {
     public PhyloCTMC(@ParameterInfo(name = AbstractPhyloCTMC.treeParamName, verb = "on", narrativeName = "phylogenetic time tree", description = "the time tree.") Value<TimeTree> tree,
                      @ParameterInfo(name = AbstractPhyloCTMC.muParamName, narrativeName = "molecular clock rate", description = "the clock rate. Default value is 1.0.", optional = true) Value<Number> mu,
                      @ParameterInfo(name = AbstractPhyloCTMC.rootFreqParamName, verb = "are", narrativeName = "root frequencies", description = "the root probabilities. Optional parameter. If not specified then first row of e^{100*Q) is used.", optional = true) Value<Double[]> rootFreq,
-                     @ParameterInfo(name = QParamName, narrativeName= "instantaneous rate matrix", description = "the instantaneous rate matrix.") Value<Double[][]> Q,
+                     @ParameterInfo(name = QParamName, phylospec = "qMatrix", narrativeName= "instantaneous rate matrix", description = "the instantaneous rate matrix.") Value<Double[][]> Q,
                      @ParameterInfo(name = siteRatesParamName, description = "a rate for each site in the alignment. Site rates are assumed to be 1.0 otherwise.",  optional = true) Value<Double[]> siteRates,
                      @ParameterInfo(name = AbstractPhyloCTMC.branchRatesParamName, description = "a rate for each branch in the tree. Original branch rates are used if rates not given. Branch rates are assumed to be 1.0 otherwise.", optional = true) Value<Double[]> branchRates,
                      @ParameterInfo(name = AbstractPhyloCTMC.LParamName, narrativeName= "alignment length",
@@ -97,6 +98,11 @@ public class PhyloCTMC extends AbstractPhyloCTMC {
             return true;
         }
         return false;
+    }
+
+    @Override
+    protected int[] getVisibleStates() {
+        return getQValue().getGenerator() instanceof HiddenStateModel h ? h.visibleStates() : null;
     }
 
     @Override

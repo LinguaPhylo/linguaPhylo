@@ -33,6 +33,9 @@ jobs:
         uses: EnricoMi/publish-unit-test-result-action@v2
         if: always()
         with:
+          # comment on a PR only when tests fail or error, to avoid an email for every passing PR;
+          # the full results are always in the "Test Results" check
+          comment_mode: failures
           junit_files: |
             lphy/target/surefire-reports/**/*.xml
             lphy-base/target/surefire-reports/**/*.xml

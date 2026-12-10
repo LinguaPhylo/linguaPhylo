@@ -49,12 +49,12 @@ public class LPhyBaseImpl extends LPhyCoreImpl { //implements LPhyExtension {
     public List<Class<? extends GenerativeDistribution>> declareDistributions() {
         return Arrays.asList(
                 // probability distribution
-                Bernoulli.class, BernoulliMulti.class, Beta.class, Categorical.class, Cauchy.class, Dirichlet.class,
+                Bernoulli.class, BernoulliMulti.class, Beta.class, Binomial.class, Categorical.class, Cauchy.class, Dirichlet.class,
                 DiscretizedGamma.class, Exp.class, Gamma.class, Geometric.class, InverseGamma.class, LogNormal.class,
                 NegativeBinomial.class, Normal.class, NormalGamma.class, Poisson.class,
                 Uniform.class, UniformDiscrete.class, Weibull.class, WeightedDirichlet.class,
                 DirichletMultinomial.class,
-//                Multinomial.class,
+                Multinomial.class, // seem to fix #502 by adding @GeneratorInfo
                 // clock model
                 UCLNMean1.class, // => Beast ORC package
                 // tree distribution
@@ -90,7 +90,7 @@ public class LPhyBaseImpl extends LPhyCoreImpl { //implements LPhyExtension {
     public List<Class<? extends BasicFunction>> declareFunctions() {
         return Arrays.asList(ARange.class, ArgI.class,
                 // Substitution models
-                JukesCantor.class, K80.class, F81.class, HKY.class, GTR.class,
+                JukesCantor.class, K80.class, F81.class, HKY.class, TN93.class, GTR.class,
                 GeneralTimeReversible.class, LewisMK.class, BinaryCovarion.class,
                 // Empirical amino acid models
                 WAG.class, LG.class, JTT.class, Dayhoff.class, DCMut.class,
