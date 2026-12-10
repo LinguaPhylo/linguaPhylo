@@ -65,6 +65,7 @@ public class BirthDeathSerialSamplingTree extends TaxaConditionedTreeGenerator {
         double rho = ValueUtils.doubleValue(rhoVal);
         double psi = ValueUtils.doubleValue(psiVal);
         double tmrca = ValueUtils.doubleValue(rootAge);
+        checkRootIsOlderThanTips(tmrca);
 
         // calculate the constants in the simulating functions
         c1 = Math.sqrt(Math.pow(lambda - mu - psi, 2.0) + 4.0 * lambda * psi);
@@ -78,6 +79,20 @@ public class BirthDeathSerialSamplingTree extends TaxaConditionedTreeGenerator {
         constructTree(tree);
 
         return new RandomVariable<>("\u03C8", tree, this);
+    }
+
+    // The tree is conditioned on its root age and its tip ages, so the root must be older than every tip;
+    // otherwise drawDivTimes gives impossible times and constructTree fails with an index of -1 (#599).
+    private void checkRootIsOlderThanTips(double tmrca) {
+        String[] names = getTaxa().getTaxaNames();
+        Double[] tipAges = getTaxa().getAges();
+        int oldest = 0;
+        for (int i = 1; i < tipAges.length; i++)
+            if (tipAges[i] > tipAges[oldest]) oldest = i;
+        if (!(tmrca > tipAges[oldest]))
+            throw new IllegalArgumentException(BirthDeathConstants.rootAgeParamName + " = " + tmrca +
+                    " is not older than the oldest tip (" + names[oldest] + ", age " + tipAges[oldest] +
+                    "): the root of the tree must be older than every tip.");
     }
 
     private TimeTree randomTreeTopology() {
