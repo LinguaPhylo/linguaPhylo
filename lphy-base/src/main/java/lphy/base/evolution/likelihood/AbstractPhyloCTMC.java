@@ -294,10 +294,13 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
         }
 
         Double[] freqs = new Double[n];
-        for (int i = 0; i < n; i++) freqs[i] = pi[i] / total;
+        for (int i = 0; i < n; i++) {
+            freqs[i] = pi[i] / total;
+        }
         if (canReturnComplexDiagonalization()) {
             LoggerUtils.log.warning("Complex eigen decomposition methods being used.");
         }
+
         return new Value<>(null, freqs);
     }
 
