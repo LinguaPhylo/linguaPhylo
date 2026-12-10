@@ -19,41 +19,44 @@ import java.util.*;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Checks that {@link SparsePhyloCTMC} and {@link PhyloCTMC} simulate the same distribution of alignments.
+ * Checks that {@link PhyloCTMC} and {@link SparsePhyloCTMC} both simulate the alignments the model describes.
  * <p>
- * The two use the random number stream differently, so the same seed gives different alignments.
- * What must agree is the distribution. Each scenario simulates an alignment with both, and compares the
- * counts of every site pattern (the states of all output rows at one site) with the exact pattern
- * probabilities, computed here independently of both simulators: P(t) by a Taylor series with scaling
- * and squaring, and the pattern probabilities by Felsenstein's pruning over the same tree.
- * <p>
- * Within a block of sites with the same site rate (and the same root state, if a root sequence is given),
- * sites are independent and identically distributed, so the pattern counts are multinomial and a Pearson
- * chi-square goodness-of-fit test applies. Cells with an expected count below 5 are pooled.
- * <p>
- * For reversible models it also checks, for both classes: every built-in reversible substitution model
- * through its own generator; that the pattern distribution does not depend on where the tree is rooted;
- * and, without any simulation, that PhyloCTMC's P(t) is exact and satisfies detailed balance.
+ * The two simulators use random numbers differently, so the same seed gives them different alignments.
+ * What must agree is the distribution, so each test compares the simulated alignment with the exact answer:
+ * <ul>
+ *   <li>A site pattern is the column of states at one site, e.g. "A A C T" for four taxa.</li>
+ *   <li>The test computes the exact probability of every pattern itself, without using either simulator:
+ *       P(t) = e^{Qt} by a Taylor series, and pattern probabilities by Felsenstein's pruning.</li>
+ *   <li>It counts how often each pattern occurs in the alignment, and compares the counts with the exact
+ *       probabilities using a chi-square goodness-of-fit test. A correct simulator fails a check by chance
+ *       with probability {@link #ALPHA}.</li>
+ * </ul>
+ * Sites with different site rates or root states have different pattern probabilities, so they are checked
+ * in separate blocks.
  */
 class SparsePhyloCTMCConsistencyTest {
 
-    // chance that a correct simulator fails one block by chance
+    // the chance that a correct simulator fails one check by bad luck
     private static final double ALPHA = 1e-4;
 
-    // ---------------------------------------------------------------- scenarios
+    // ---------------------------------------------------------------- simulation settings
 
-    // Jukes-Cantor on an ultrametric tree
+    /** The simplest case: Jukes-Cantor on a tree whose tips all have the same age. */
     @Test
     void jukesCantor() {
         Scenario s = new Scenario("((A:0.3,B:0.3):0.4,(C:0.1,D:0.1):0.6):0.0;", "jukesCantor()", 4, 100_000);
         s.check();
     }
 
-    // HKY with unequal frequencies and exit rates, clock rate != 1, a rate for each branch, tip dates
+    /**
+     * The settings that scale branch lengths: a clock rate of 0.7 and a different rate on each branch,
+     * on a tree with tips of different ages. HKY with unequal base frequencies, so states leave at
+     * different rates.
+     */
     @Test
     void hkyBranchRatesTipDates() {
         Scenario s = new Scenario("(((A:0.2,B:0.5):0.3,C:0.6):0.2,(D:0.4,E:0.1):0.7):0.0;",
@@ -63,7 +66,10 @@ class SparsePhyloCTMCConsistencyTest {
         s.check();
     }
 
-    // GTR with root frequencies left out (both then use the equilibrium), very short and long branches
+    /**
+     * No root frequencies given, so both simulators must work out the equilibrium of Q themselves.
+     * The branches range from very short (0.01) to long (2.0).
+     */
     @Test
     void gtrDefaultRootFreqs() {
         Scenario s = new Scenario("((A:0.01,B:0.01):1.5,(C:0.05,D:2.0):0.2):0.0;",
@@ -71,7 +77,10 @@ class SparsePhyloCTMCConsistencyTest {
         s.check();
     }
 
-    // site rates in three blocks: 0 (never changes), 0.2 and 3.0
+    /**
+     * A rate for each site, in three blocks: 0 (the site never changes, so all tips equal the root),
+     * 0.2 (slow) and 3.0 (fast). Each block is checked separately.
+     */
     @Test
     void siteRates() {
         Scenario s = new Scenario("((A:0.3,B:0.3):0.4,(C:0.1,D:0.1):0.6):0.0;",
@@ -80,7 +89,10 @@ class SparsePhyloCTMCConsistencyTest {
         s.check();
     }
 
-    // a given root sequence: first half all A, second half all T
+    /**
+     * A root sequence given by the user instead of sampled: the first half all A, the second half all T.
+     * Each half is checked against the probabilities for that root state.
+     */
     @Test
     void rootSequence() {
         Scenario s = new Scenario("((A:0.3,B:0.3):0.4,(C:0.1,D:0.1):0.6):0.0;",
@@ -89,7 +101,7 @@ class SparsePhyloCTMCConsistencyTest {
         s.check();
     }
 
-    // three states (standard data type), on a larger tree
+    /** A data type other than nucleotides: 3 states (the standard data type), on a 6-taxon tree. */
     @Test
     void threeStates() {
         Scenario s = new Scenario("(((A:0.2,B:0.2):0.3,(C:0.4,D:0.4):0.1):0.5,(E:0.6,F:0.6):0.4):0.0;",
@@ -98,7 +110,10 @@ class SparsePhyloCTMCConsistencyTest {
         s.check();
     }
 
-    // a sampled ancestor: SA is a named node with one child, so it is written to the alignment as well
+    /**
+     * A sampled ancestor: SA is a named internal node with one child, so its sequence is written to the
+     * alignment as a fifth row, next to the four tips.
+     */
     @Test
     void sampledAncestor() {
         Scenario s = new Scenario("((A:0.3,(B:0.2)SA:0.1):0.4,(C:0.1,D:0.1):0.6):0.0;",
@@ -107,8 +122,11 @@ class SparsePhyloCTMCConsistencyTest {
         s.check();
     }
 
-    // a non-reversible Q given as a plain matrix: the cycle A -> C -> G -> T -> A has complex eigenvalues,
-    // which PhyloCTMC's real eigen path used to drop (#602)
+    /**
+     * A non-reversible Q, given as a plain matrix: states move round the cycle A -> C -> G -> T -> A.
+     * Its eigenvalues are complex, and PhyloCTMC used to drop their imaginary parts, giving wrong
+     * transition probabilities (#602).
+     */
     @Test
     void nonReversibleQ() {
         Scenario s = new Scenario("((A:0.3,B:0.3):0.4,(C:0.1,D:0.1):0.6):0.0;",
@@ -142,8 +160,11 @@ class SparsePhyloCTMCConsistencyTest {
                 Arguments.of("lewisMK, 5 states", "lewisMK(numStates=5)", 5, "standard(numStates=5)", TREE_4, 150_000));
     }
 
-    // every built-in reversible model, through its own generator, in both classes
-    // (amino acids in PhyloCTMC only: SparsePhyloCTMC does not support them yet, see below)
+    /**
+     * Every built-in reversible model, built by its own LPhy function, simulated by both classes.
+     * Amino acid models run in PhyloCTMC only, because SparsePhyloCTMC can't simulate amino acids yet
+     * (see {@link #sparseRejectsAminoAcids()}).
+     */
     @ParameterizedTest(name = "{0}")
     @MethodSource("reversibleModels")
     void reversibleModel(String name, String q, int nStates, String dataType, String newick, int L) {
@@ -153,8 +174,11 @@ class SparsePhyloCTMCConsistencyTest {
         s.check();
     }
 
-    // SparsePhyloCTMC stores its changes in a VariantStyleAlignment, which rejects amino acids (#538).
-    // When that is supported, remove this test and run the amino acid models above in both classes.
+    /**
+     * Records a known limitation: SparsePhyloCTMC can't simulate amino acids, because it stores its changes
+     * in a VariantStyleAlignment, which rejects them (#538). Once that is supported, remove this test and
+     * run the amino acid models in {@link #reversibleModel} with both classes.
+     */
     @Test
     void sparseRejectsAminoAcids() {
         REPL repl = new REPL();
@@ -163,14 +187,17 @@ class SparsePhyloCTMCConsistencyTest {
         SparsePhyloCTMC sparse = new SparsePhyloCTMC((Value<TimeTree>) lookup(repl, "psi"), null, null,
                 (Value<Double[][]>) lookup(repl, "Q"), null, null, new Value<>("L", 10),
                 (Value<SequenceType>) lookup(repl, "dt"), null);
-        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, sparse::sample);
+        assertThrows(IllegalArgumentException.class, sparse::sample);
     }
 
-    // The same unrooted tree, rooted on the A-B cherry side (TREE_4) and on the branch to A.
+    // TREE_4 is rooted on the middle branch, between the A-B and C-D cherries;
+    // this is the same tree, with the same branch lengths, rooted on the branch to A instead.
     private static final String TREE_4_REROOTED = "(A:0.1,(B:0.2,(C:0.1,D:0.4):0.55):0.2):0.0;";
 
-    // for a reversible Q, the pattern distribution depends only on the unrooted tree:
-    // simulate on one rooting, compare with the exact probabilities on the other
+    /**
+     * With a reversible Q, where the root is placed doesn't change what the tips look like.
+     * Both classes simulate on one rooting, and are compared with the exact probabilities on the other.
+     */
     @Test
     void reversibleQIgnoresRootPosition() {
         Scenario s = new Scenario(TREE_4, "gtr(rates=[1.0, 3.0, 0.5, 0.8, 4.0, 1.0], freq=[0.35, 0.15, 0.2, 0.3])", 4, 100_000);
@@ -178,7 +205,11 @@ class SparsePhyloCTMCConsistencyTest {
         s.check();
     }
 
-    // control for the test above: for a non-reversible Q the root position matters, and the check must notice
+    /**
+     * The control for the test above: with a non-reversible Q, the root position does matter. Both classes
+     * must then fail the comparison with the other rooting, which shows that the test above can detect a
+     * difference.
+     */
     @Test
     void nonReversibleQDependsOnRootPosition() {
         Scenario s = new Scenario(TREE_4,
@@ -188,7 +219,11 @@ class SparsePhyloCTMCConsistencyTest {
         assertEquals(2, failures.size(), "both simulators should differ from the other rooting:\n" + String.join("\n", failures));
     }
 
-    // PhyloCTMC's eigen-based P(t), without simulation: exact, rows sum to 1, and detailed balance
+    /**
+     * PhyloCTMC's transition probabilities for every reversible model, checked directly, with no random
+     * numbers: for branch lengths from 0.001 to 10, P(t) equals e^{Qt}, each row sums to 1, and detailed
+     * balance holds (pi_i P_ij = pi_j P_ji), which every reversible model must satisfy.
+     */
     @ParameterizedTest(name = "{0}")
     @MethodSource("reversibleModels")
     void transitionProbabilitiesAreExact(String name, String q, int nStates, String dataType, String newick, int L) {
@@ -220,6 +255,8 @@ class SparsePhyloCTMCConsistencyTest {
     }
 
     // ---------------------------------------------------------------- the scenario and its check
+
+    // Settings for one simulation, and the check that compares both simulators with the exact probabilities.
 
     interface SiteValue { double at(int i); }
     interface SiteState { int at(int site); }
