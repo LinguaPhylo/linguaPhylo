@@ -20,7 +20,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>
  * PhyloSpec's type checker rejects every such script before conversion, and no PhyloSpec name maps to
  * two LPhy generators yet, so these tests call construct directly with a hand-built name index.
- * LPhy's Geometric takes {@code p} as a Double, Bernoulli as any Number: an Integer fits only Bernoulli.
+ * LPhy's Geometric takes {@code p} as a Double, Bernoulli as any Number: a named Integer fits only Bernoulli.
+ * (An integer literal would fit both, since it is read as the equal Double where a Double is expected, #594;
+ * a named value is not converted.)
  */
 class CandidateGeneratorsTest {
 
@@ -33,7 +35,7 @@ class CandidateGeneratorsTest {
         PhyloSpecNames names = PhyloSpecNames.of(Map.of("Chance", candidates));
         PhyloSpecToLPhy converter = new PhyloSpecToLPhy(new REPL(), null, null, names);
         Map<String, Value> arguments = new LinkedHashMap<>();
-        arguments.put("chance", new Value<>(null, chance));
+        arguments.put("chance", new Value<>("c", chance)); // named, so an Integer is not read as a Double
         return converter.construct(null, "Chance", arguments);
     }
 

@@ -302,7 +302,8 @@ public class PhyloSpecToLPhy implements AstVisitor<Void, Object, Void> {
 
         Match match = matches.getFirst();
         // must be done so that Values all know their outputs
-        match.arguments().forEach((lphyName, value) -> match.generator().setInput(lphyName, value));
+        match.arguments().forEach((lphyName, value) ->
+                match.generator().setInput(lphyName, ParserUtils.inputValue(match.generator(), lphyName, value)));
         if (match.generator() instanceof GenerativeDistribution<?> distribution)
             return distribution;   // the statement samples it (§3.2)
         return match.generator().generate();

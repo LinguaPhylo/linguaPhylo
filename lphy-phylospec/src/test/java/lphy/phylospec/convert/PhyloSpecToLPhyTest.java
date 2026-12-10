@@ -66,6 +66,17 @@ class PhyloSpecToLPhyTest {
         assertTrue(e.getMessage().contains("line 2"), "the error points at the statement: " + e.getMessage());
     }
 
+    /**
+     * PhyloSpec's kappa=2 arrives as an integer, but k80's kappa is a Double: the integer literal is read as 2.0
+     * (#594), and k80 holds the Double.
+     */
+    @Test
+    void integerLiteralForADoubleArgument() {
+        REPL dict = PhyloSpecToLPhyRunner.convert("QMatrix q = k80(kappa=2)\n", "k80");
+        Value<?> kappa = (Value<?>) model(dict, "q").getGenerator().getParams().get("kappa");
+        assertEquals(2.0, kappa.value());
+    }
+
     @Test
     void typeErrorsAreReported() {
         ConversionException e = assertThrows(ConversionException.class, () -> PhyloSpecToLPhyRunner.convert(
