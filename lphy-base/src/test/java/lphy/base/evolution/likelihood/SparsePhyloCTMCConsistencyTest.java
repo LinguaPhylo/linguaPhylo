@@ -11,11 +11,15 @@ import lphy.core.parser.REPL;
 import lphy.core.simulator.RandomUtils;
 import org.apache.commons.math3.distribution.ChiSquaredDistribution;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -30,6 +34,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Within a block of sites with the same site rate (and the same root state, if a root sequence is given),
  * sites are independent and identically distributed, so the pattern counts are multinomial and a Pearson
  * chi-square goodness-of-fit test applies. Cells with an expected count below 5 are pooled.
+ * <p>
+ * For reversible models it also checks, for both classes: every built-in reversible substitution model
+ * through its own generator; that the pattern distribution does not depend on where the tree is rooted;
+ * and, without any simulation, that PhyloCTMC's P(t) is exact and satisfies detailed balance.
  */
 class SparsePhyloCTMCConsistencyTest {
 
@@ -108,6 +116,109 @@ class SparsePhyloCTMCConsistencyTest {
         s.check();
     }
 
+    // ---------------------------------------------------------------- reversible models
+
+    private static final String NUC_FREQ = "freq=[0.1, 0.2, 0.3, 0.4]";
+    private static final String TREE_3 = "((A:0.2,B:0.3):0.1,C:0.4):0.0;";
+    private static final String TREE_4 = "((A:0.3,B:0.2):0.25,(C:0.1,D:0.4):0.3):0.0;";
+    private static final String TREE_5 = "(((A:0.2,B:0.5):0.3,C:0.6):0.2,(D:0.4,E:0.1):0.7):0.0;";
+
+    /** name, Q expression, number of states, data type expression, tree, number of sites */
+    static Stream<Arguments> reversibleModels() {
+        return Stream.of(
+                Arguments.of("jukesCantor", "jukesCantor()", 4, "nucleotides()", TREE_4, 100_000),
+                Arguments.of("k80", "k80(kappa=3.0)", 4, "nucleotides()", TREE_4, 100_000),
+                Arguments.of("f81", "f81(" + NUC_FREQ + ")", 4, "nucleotides()", TREE_4, 100_000),
+                Arguments.of("hky", "hky(kappa=4.0, " + NUC_FREQ + ")", 4, "nucleotides()", TREE_4, 100_000),
+                Arguments.of("tn93", "tn93(kappa1=2.0, kappa2=6.0, " + NUC_FREQ + ")", 4, "nucleotides()", TREE_4, 100_000),
+                Arguments.of("gtr", "gtr(rates=[1.0, 2.0, 1.0, 1.0, 2.0, 1.0], " + NUC_FREQ + ")", 4, "nucleotides()", TREE_4, 100_000),
+                Arguments.of("generalTimeReversible, 4 states",
+                        "generalTimeReversible(rates=[1.0, 2.0, 1.0, 1.0, 2.0, 1.0], " + NUC_FREQ + ")", 4, "nucleotides()", TREE_4, 100_000),
+                Arguments.of("wag", "wag()", 20, "aminoAcids()", TREE_3, 200_000),
+                Arguments.of("lg", "lg()", 20, "aminoAcids()", TREE_3, 200_000),
+                Arguments.of("lewisMK, 2 states", "lewisMK(numStates=2)", 2, "binaryDataType()", TREE_5, 100_000),
+                Arguments.of("generalTimeReversible, 2 states",
+                        "generalTimeReversible(rates=[1.0], freq=[0.3, 0.7])", 2, "binaryDataType()", TREE_5, 100_000),
+                Arguments.of("lewisMK, 5 states", "lewisMK(numStates=5)", 5, "standard(numStates=5)", TREE_4, 150_000));
+    }
+
+    // every built-in reversible model, through its own generator, in both classes
+    // (amino acids in PhyloCTMC only: SparsePhyloCTMC does not support them yet, see below)
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("reversibleModels")
+    void reversibleModel(String name, String q, int nStates, String dataType, String newick, int L) {
+        Scenario s = new Scenario(newick, q, nStates, L);
+        s.dataType = dataType;
+        s.withSparse = !dataType.equals("aminoAcids()");
+        s.check();
+    }
+
+    // SparsePhyloCTMC stores its changes in a VariantStyleAlignment, which rejects amino acids (#538).
+    // When that is supported, remove this test and run the amino acid models above in both classes.
+    @Test
+    void sparseRejectsAminoAcids() {
+        REPL repl = new REPL();
+        repl.parse("psi = newick(tree=\"" + TREE_3 + "\");\nQ = wag();\ndt = aminoAcids();");
+        @SuppressWarnings("unchecked")
+        SparsePhyloCTMC sparse = new SparsePhyloCTMC((Value<TimeTree>) lookup(repl, "psi"), null, null,
+                (Value<Double[][]>) lookup(repl, "Q"), null, null, new Value<>("L", 10),
+                (Value<SequenceType>) lookup(repl, "dt"), null);
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, sparse::sample);
+    }
+
+    // The same unrooted tree, rooted on the A-B cherry side (TREE_4) and on the branch to A.
+    private static final String TREE_4_REROOTED = "(A:0.1,(B:0.2,(C:0.1,D:0.4):0.55):0.2):0.0;";
+
+    // for a reversible Q, the pattern distribution depends only on the unrooted tree:
+    // simulate on one rooting, compare with the exact probabilities on the other
+    @Test
+    void reversibleQIgnoresRootPosition() {
+        Scenario s = new Scenario(TREE_4, "gtr(rates=[1.0, 3.0, 0.5, 0.8, 4.0, 1.0], freq=[0.35, 0.15, 0.2, 0.3])", 4, 100_000);
+        s.truthNewick = TREE_4_REROOTED;
+        s.check();
+    }
+
+    // control for the test above: for a non-reversible Q the root position matters, and the check must notice
+    @Test
+    void nonReversibleQDependsOnRootPosition() {
+        Scenario s = new Scenario(TREE_4,
+                "[[-1.0, 1.0, 0.0, 0.0], [0.0, -1.0, 1.0, 0.0], [0.0, 0.0, -1.0, 1.0], [1.0, 0.0, 0.0, -1.0]]", 4, 100_000);
+        s.truthNewick = TREE_4_REROOTED;
+        List<String> failures = s.failures();
+        assertEquals(2, failures.size(), "both simulators should differ from the other rooting:\n" + String.join("\n", failures));
+    }
+
+    // PhyloCTMC's eigen-based P(t), without simulation: exact, rows sum to 1, and detailed balance
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("reversibleModels")
+    void transitionProbabilitiesAreExact(String name, String q, int nStates, String dataType, String newick, int L) {
+        REPL repl = new REPL();
+        repl.parse("psi = newick(tree=\"" + newick + "\");\nQ = " + q + ";");
+        @SuppressWarnings("unchecked")
+        Value<TimeTree> tree = (Value<TimeTree>) lookup(repl, "psi");
+        @SuppressWarnings("unchecked")
+        Value<Double[][]> Q = (Value<Double[][]>) lookup(repl, "Q");
+        PhyloCTMC ctmc = new PhyloCTMC(tree, null, null, Q, null, null, new Value<>("L", 1), null, null);
+        ctmc.setup();
+
+        double[] pi = stationary(Q.value());
+        for (double t : new double[]{0.001, 0.1, 0.5, 2.0, 10.0}) {
+            double[][] P = new double[nStates][nStates];
+            ctmc.getTransitionProbabilities(t, P);
+            double[][] exact = expm(Q.value(), t);
+            for (int i = 0; i < nStates; i++) {
+                double rowSum = 0;
+                for (int j = 0; j < nStates; j++) {
+                    assertEquals(exact[i][j], P[i][j], 1e-9, name + ": P(" + t + ")[" + i + "][" + j + "]");
+                    assertEquals(pi[i] * P[i][j], pi[j] * P[j][i], 1e-9,
+                            name + ": detailed balance, t = " + t + ", states " + i + " and " + j);
+                    rowSum += P[i][j];
+                }
+                assertEquals(1.0, rowSum, 1e-9, name + ": row " + i + " of P(" + t + ")");
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- the scenario and its check
 
     interface SiteValue { double at(int i); }
@@ -122,6 +233,8 @@ class SparsePhyloCTMCConsistencyTest {
         SiteState rootStates;    // by site, null to sample the root from the root frequencies
         String dataType = "nucleotides()";
         int expectedRows = -1;   // number of alignment rows, -1 to skip the check
+        String truthNewick;      // compute the exact probabilities on this tree instead, null for the same tree
+        boolean withSparse = true; // false to check PhyloCTMC only
 
         Scenario(String newick, String q, int nStates, int L) {
             this.newick = newick;
@@ -131,11 +244,21 @@ class SparsePhyloCTMCConsistencyTest {
         }
 
         void check() {
+            List<String> failures = failures();
+            assertTrue(failures.isEmpty(), "pattern counts don't match the model:\n" + String.join("\n", failures));
+        }
+
+        /** Simulates with both classes; returns a line for each block whose counts don't match the model. */
+        List<String> failures() {
             List<String> failures = new ArrayList<>();
-            for (boolean sparse : new boolean[]{false, true}) {
+            for (boolean sparse : withSparse ? new boolean[]{false, true} : new boolean[]{false}) {
                 RandomUtils.setSeed(sparse ? 2 : 1);
                 REPL repl = new REPL();
                 repl.parse("psi = newick(tree=\"" + newick + "\");\nQ = " + q + ";\ndt = " + dataType + ";");
+                if (truthNewick != null) {
+                    if (branchRates != null) throw new IllegalArgumentException("branch rates are indexed by the simulated tree");
+                    repl.parse("truth = newick(tree=\"" + truthNewick + "\");");
+                }
                 @SuppressWarnings("unchecked")
                 Value<TimeTree> tree = (Value<TimeTree>) lookup(repl, "psi");
                 @SuppressWarnings("unchecked")
@@ -174,8 +297,12 @@ class SparsePhyloCTMCConsistencyTest {
                     assertTrue(a.ntaxa() == expectedRows, name + ": " + a.ntaxa() + " rows, expected " + expectedRows);
 
                 double[] pi = stationary(Q.value());
+                @SuppressWarnings("unchecked")
+                TimeTree truthTree = truthNewick == null ? tree.value() : ((Value<TimeTree>) lookup(repl, "truth")).value();
+                Map<String, Integer> rowOf = new HashMap<>();
+                for (String taxon : a.getTaxaNames()) rowOf.put(taxon, a.indexOfTaxon(taxon));
                 // blocks of iid sites: same site rate and same root state
-                java.util.Map<String, List<Integer>> blocks = new java.util.LinkedHashMap<>();
+                Map<String, List<Integer>> blocks = new LinkedHashMap<>();
                 for (int i = 0; i < L; i++) {
                     String key = (siteRates == null ? 1.0 : siteRates.at(i)) + "|" + (rootStates == null ? -1 : rootStates.at(i));
                     blocks.computeIfAbsent(key, k -> new ArrayList<>()).add(i);
@@ -188,8 +315,8 @@ class SparsePhyloCTMCConsistencyTest {
                         rootDist = new double[nStates];
                         rootDist[rootStates.at(first)] = 1.0;
                     }
-                    double[] expected = patternProbabilities(tree.value(), Q.value(), rootDist, rate * clockRate,
-                            branchRates, a.ntaxa(), nStates);
+                    double[] expected = patternProbabilities(truthTree, Q.value(), rootDist, rate * clockRate,
+                            branchRates, rowOf, a.ntaxa(), nStates);
                     double[] counts = new double[expected.length];
                     for (int site : b.getValue()) {
                         int code = 0;
@@ -207,7 +334,7 @@ class SparsePhyloCTMCConsistencyTest {
                     if (chi[2] < ALPHA) failures.add(line);
                 }
             }
-            assertTrue(failures.isEmpty(), "pattern counts don't match the model:\n" + String.join("\n", failures));
+            return failures;
         }
     }
 
@@ -220,17 +347,25 @@ class SparsePhyloCTMCConsistencyTest {
 
     /**
      * Probability of every site pattern; pattern code = sum over rows of state(row) * nStates^row,
-     * rows being the alignment rows (TimeTreeNode.getLeafIndex(), set by the simulator's setup).
+     * rows being the alignment rows, found by the name of each observed node.
      */
     static double[] patternProbabilities(TimeTree tree, Double[][] Q, double[] rootDist, double rateScale,
-                                         SiteValue branchRates, int nRows, int nStates) {
+                                         SiteValue branchRates, Map<String, Integer> rowOf, int nRows, int nStates) {
+        // P(t) for the branch above each node, computed once
+        Map<TimeTreeNode, double[][]> P = new HashMap<>();
+        for (TimeTreeNode node : tree.getNodes()) {
+            if (node.isRoot()) continue;
+            double t = rateScale * (node.getParent().getAge() - node.getAge());
+            if (branchRates != null) t *= branchRates.at(node.getIndex());
+            P.put(node, expm(Q, t));
+        }
         int nPatterns = (int) Math.pow(nStates, nRows);
         double[] p = new double[nPatterns];
         int[] pattern = new int[nRows];
         for (int code = 0; code < nPatterns; code++) {
             int c = code;
             for (int row = 0; row < nRows; row++) { pattern[row] = c % nStates; c /= nStates; }
-            double[] partial = prune(tree.getRoot(), Q, rateScale, branchRates, pattern, nStates);
+            double[] partial = prune(tree.getRoot(), P, rowOf, pattern, nStates);
             double sum = 0;
             for (int s = 0; s < nStates; s++) sum += rootDist[s] * partial[s];
             p[code] = sum;
@@ -239,23 +374,21 @@ class SparsePhyloCTMCConsistencyTest {
     }
 
     // partial[s] = P(observed states below node | node in state s)
-    static double[] prune(TimeTreeNode node, Double[][] Q, double rateScale, SiteValue branchRates,
+    static double[] prune(TimeTreeNode node, Map<TimeTreeNode, double[][]> P, Map<String, Integer> rowOf,
                           int[] pattern, int nStates) {
         double[] partial = new double[nStates];
         Arrays.fill(partial, 1.0);
         boolean observed = node.isLeaf() || (node.isSingleChildNonOrigin() && node.getId() != null);
         if (observed) {
-            int st = pattern[node.getLeafIndex()];
+            int st = pattern[Objects.requireNonNull(rowOf.get(node.getId()), "no row for " + node.getId())];
             for (int s = 0; s < nStates; s++) partial[s] = (s == st) ? 1.0 : 0.0;
         }
         for (TimeTreeNode child : node.getChildren()) {
-            double t = rateScale * (node.getAge() - child.getAge());
-            if (branchRates != null) t *= branchRates.at(child.getIndex());
-            double[][] P = expm(Q, t);
-            double[] cp = prune(child, Q, rateScale, branchRates, pattern, nStates);
+            double[][] Pc = P.get(child);
+            double[] cp = prune(child, P, rowOf, pattern, nStates);
             for (int s = 0; s < nStates; s++) {
                 double v = 0;
-                for (int j = 0; j < nStates; j++) v += P[s][j] * cp[j];
+                for (int j = 0; j < nStates; j++) v += Pc[s][j] * cp[j];
                 partial[s] *= v;
             }
         }
