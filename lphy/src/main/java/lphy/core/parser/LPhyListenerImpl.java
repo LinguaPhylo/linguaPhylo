@@ -574,7 +574,7 @@ public class LPhyListenerImpl extends LPhyBaseListener implements LPhyParserActi
                     generator = matches.get(0);
                     // must be done so that Values all know their outputs
                     for (Map.Entry<String, Value> entry : arguments.entrySet()) {
-                        generator.setInput(entry.getKey(), entry.getValue());
+                        generator.setInput(entry.getKey(), ParserUtils.inputValue(generator, entry.getKey(), entry.getValue()));
                     }
                     return generator;
             }
@@ -858,7 +858,7 @@ public class LPhyListenerImpl extends LPhyBaseListener implements LPhyParserActi
                     generator = matches.get(0);
                     // must be done so that Values all know their outputs
                     for (Map.Entry<String, Value> entry : arguments.entrySet()) {
-                        generator.setInput(entry.getKey(), entry.getValue());
+                        generator.setInput(entry.getKey(), ParserUtils.inputValue(generator, entry.getKey(), entry.getValue()));
                     }
                     return generator.generate();
             }

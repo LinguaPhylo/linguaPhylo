@@ -3,6 +3,9 @@ package lphy.core.parser.argument;
 import lphy.core.model.GeneratorUtils;
 import lphy.core.model.Value;
 import lphy.core.model.annotation.ParameterInfo;
+import lphy.core.model.datatype.DoubleArray2DValue;
+import lphy.core.model.datatype.DoubleArrayValue;
+import lphy.core.model.datatype.DoubleValue;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Constructor;
@@ -101,6 +104,82 @@ public class ArgumentUtils {
             }
         }
         return params == null || count == params.size();
+    }
+
+    /**
+     * Integer literals where a Double is expected (#594): an argument declared as Double, Double[] or Double[][]
+     * is given an integer literal, e.g. diffRate=1 or rates=[1, 2]. Such a literal is replaced by the equal
+     * Double literal, as if the script had said 1.0, so it matches the argument and the generator gets a Double.
+     * A literal also gains one level of array, e.g. Integer[] for a Double argument, for vector matching.
+     * <p>
+     * Only literals (anonymous constants) are replaced: nothing else refers to them and they never change.
+     * A named or random integer is a node of the model that others may use and that is re-sampled, so it is
+     * left as it is.
+     *
+     * @return the arguments with every such literal replaced; initArgs itself if there is none
+     */
+    public static Object[] promoteIntegerLiterals(List<Argument> arguments, Object[] initArgs) {
+        Object[] promoted = initArgs;
+        for (int i = 0; i < arguments.size() && i < initArgs.length; i++) {
+            if (!(initArgs[i] instanceof Value<?> value) || !value.isConstant() || !value.isAnonymous()) continue;
+            if (baseComponentType(arguments.get(i).type) != Double.class) continue;
+            Value<?> asDouble = asDoubleLiteral(value.value());
+            if (asDouble == null) continue;
+            if (promoted == initArgs) promoted = initArgs.clone();
+            promoted[i] = asDouble;
+        }
+        return promoted;
+    }
+
+    /**
+     * @return true if promoted is the Double literal that {@link #promoteIntegerLiterals} makes from the
+     * integer literal given
+     */
+    public static boolean isPromotionOf(Value<?> given, Value<?> promoted) {
+        if (!given.isConstant() || !given.isAnonymous() || !promoted.isConstant() || !promoted.isAnonymous()) return false;
+        if (given.value() == null || promoted.value() == null) return false;
+        Value<?> expected = asDoubleLiteral(given.value());
+        return expected != null && java.util.Objects.deepEquals(expected.value(), promoted.value());
+    }
+
+    /** @return the type itself, or the component type of an array type, of any depth */
+    private static Class<?> baseComponentType(Class<?> type) {
+        while (type.isArray()) type = type.getComponentType();
+        return type;
+    }
+
+    /** @return the Double literal equal to an Integer, Integer[] or Integer[][] value, or null for anything else */
+    private static Value<?> asDoubleLiteral(Object value) {
+        if (value instanceof Integer x) return new DoubleValue(null, x.doubleValue());
+        if (value instanceof Integer[] x) return new DoubleArrayValue(null, toDoubles(x));
+        if (value instanceof Integer[][] x) {
+            Double[][] d = new Double[x.length][];
+            for (int i = 0; i < x.length; i++) d[i] = x[i] == null ? null : toDoubles(x[i]);
+            return new DoubleArray2DValue(null, d);
+        }
+        return null;
+    }
+
+    private static Double[] toDoubles(Integer[] x) {
+        Double[] d = new Double[x.length];
+        for (int i = 0; i < x.length; i++) d[i] = x[i] == null ? null : x[i].doubleValue();
+        return d;
+    }
+
+    /**
+     * @return a hint for an argument declared as Double that is given a named or random integer, which
+     * {@link #promoteIntegerLiterals} leaves as it is; an empty string if there is none
+     */
+    public static String integerForDoubleHint(List<Argument> arguments, Object[] initArgs) {
+        for (int i = 0; i < arguments.size() && i < initArgs.length; i++) {
+            if (!(initArgs[i] instanceof Value<?> value) || value.value() == null) continue;
+            Class<?> valueBase = baseComponentType(value.value().getClass());
+            if (valueBase == Integer.class && baseComponentType(arguments.get(i).type) == Double.class)
+                return " The argument '" + arguments.get(i).name + "' needs a decimal number, but '" +
+                        (value.isAnonymous() ? value.codeString() : value.getId()) + "' is an integer:" +
+                        " write it with a decimal point, e.g. 2.0 instead of 2.";
+        }
+        return "";
     }
 
     public static List<ParameterInfo> getAllParameterInfo(Class c) {
