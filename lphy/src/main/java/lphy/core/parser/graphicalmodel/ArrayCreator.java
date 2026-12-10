@@ -25,6 +25,8 @@ public class ArrayCreator {
         if (allAssignableFrom(var, Integer[].class)) return Integer[].class;
         if (allAssignableFrom(var, Boolean[].class)) return Boolean[].class;
         if (allAssignableFrom(var, String[].class)) return String[].class;
+        // e.g. a list of rate matrices
+        if (allAssignableFrom(var, Double[][].class)) return Double[][].class;
         return Object.class;
     }
 
@@ -50,6 +52,11 @@ public class ArrayCreator {
             //TODO not sure how to do properly for 2d ?
             DoubleArray2D doubleArray2D = new DoubleArray2D(var);
             return doubleArray2D.apply();
+
+        } else if (type == Double[][].class) {
+            // e.g. a list of rate matrices
+            DoubleArray3D doubleArray3D = new DoubleArray3D(var);
+            return doubleArray3D.apply();
 
         } else if (type == Integer[].class) {
             IntegerArray2D integerArray2D = new IntegerArray2D(var);

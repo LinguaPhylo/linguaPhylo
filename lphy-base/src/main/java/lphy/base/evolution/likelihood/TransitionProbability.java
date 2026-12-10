@@ -12,8 +12,8 @@ import org.apache.commons.math3.util.FastMath;
  * Eigen decomposition of one instantaneous rate matrix Q, and the transition
  * probabilities P(t) = exp(Q t) computed from it.
  * Real eigen system for reversible Q, complex (Colt) eigen system for non-reversible Q.
- * Extracted from {@link AbstractPhyloCTMC} so that several Q matrices can be used at once
- * (e.g. {@link EpochPhyloCTMC}).
+ * Used by {@link AbstractPhyloCTMC} for its Q matrix, and by EpochRateModel
+ * for each of its Q matrices.
  * @author Alexei Drummond
  */
 public class TransitionProbability {
@@ -26,9 +26,8 @@ public class TransitionProbability {
     private double[] Eval;
     private final double[][] iexp;
 
-    // kept for access by subclasses of AbstractPhyloCTMC
-    EigenSystem complexEigenSystem;
-    EigenDecompositionExt complexDecomposition;
+    private EigenSystem complexEigenSystem;
+    private EigenDecompositionExt complexDecomposition;
 
     /**
      * @param Qm       instantaneous rate matrix

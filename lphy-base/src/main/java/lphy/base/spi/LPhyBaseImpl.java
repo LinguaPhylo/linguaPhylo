@@ -15,7 +15,6 @@ import lphy.base.evolution.branchrate.LocalClock;
 import lphy.base.evolution.coalescent.*;
 import lphy.base.evolution.coalescent.populationmodel.*;
 import lphy.base.evolution.continuous.*;
-import lphy.base.evolution.likelihood.EpochPhyloCTMC;
 import lphy.base.evolution.likelihood.MixturePhyloCTMC;
 import lphy.base.evolution.likelihood.PhyloCTMC;
 import lphy.base.evolution.likelihood.PhyloCTMCSiteModel;
@@ -79,7 +78,7 @@ public class LPhyBaseImpl extends LPhyCoreImpl { //implements LPhyExtension {
                 PhyloBrownian.class, PhyloMultivariateBrownian.class, PhyloOU.class,
                 // SparsePhyloCTMC.class,
                 AutoCorrelatedLogRates.class, MixturePhyloCTMC.class,
-                PhyloCTMC.class, EpochPhyloCTMC.class, PhyloCTMCSiteModel.class, bSiteRates.class,
+                PhyloCTMC.class, PhyloCTMCSiteModel.class, bSiteRates.class,
                 // general linear model
                 GeneralLinearModel.class,
                 // indicator prior
@@ -90,7 +89,7 @@ public class LPhyBaseImpl extends LPhyCoreImpl { //implements LPhyExtension {
     public List<Class<? extends BasicFunction>> declareFunctions() {
         return Arrays.asList(ARange.class, ArgI.class,
                 // Substitution models
-                JukesCantor.class, K80.class, F81.class, HKY.class, TN93.class, GTR.class,
+                JukesCantor.class, K80.class, F81.class, HKY.class, TN93.class, GTR.class, EpochRateMatrix.class,
                 GeneralTimeReversible.class, LewisMK.class, BinaryCovarion.class,
                 // Empirical amino acid models
                 WAG.class, LG.class, JTT.class, Dayhoff.class, DCMut.class,

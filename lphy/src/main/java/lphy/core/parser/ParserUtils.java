@@ -97,7 +97,15 @@ public class ParserUtils {
 
         List<Generator> matches = new ArrayList<>();
 
-        for (Constructor constructor : generatorClass.getConstructors()) {
+        // Constructors that match the argument names. When several constructors share the same
+        // argument names but differ in types (e.g. PhyloCTMC with Q as a rate matrix or as an
+        // epoch rate model), only those whose types also match are constructed.
+        Constructor[] constructors = generatorClass.getConstructors();
+        int nameMatches = 0;
+        for (Constructor constructor : constructors)
+            if (match(arguments, ArgumentUtils.getArguments(constructor))) nameMatches++;
+
+        for (Constructor constructor : constructors) {
             List<Argument> argumentInfo = ArgumentUtils.getArguments(constructor);
             List<Object> initargs = new ArrayList<>();
 
@@ -124,10 +132,32 @@ public class ParserUtils {
                     }
                 }
 
-                matches.add(constructGenerator(name, constructor, argumentInfo, initargs.toArray(), arguments,false));
+                Object[] args = initargs.toArray();
+                // a type mismatch is only an error if no other constructor can take these arguments
+                if (nameMatches > 1 && !typesMatch(argumentInfo, args))
+                    continue;
+                matches.add(constructGenerator(name, constructor, argumentInfo, args, arguments,false));
             }
         }
         return matches;
+    }
+
+    /**
+     * Whether every given argument value fits its parameter of this constructor, either directly
+     * or as the element type of an array (vectorization). IID replicates fit directly.
+     */
+    static boolean typesMatch(List<Argument> argumentInfo, Object[] initargs) {
+        for (int i = 0; i < argumentInfo.size(); i++) {
+            if (initargs[i] == null) continue; // optional or missing: already checked by match()
+            Object value = ((Value<?>) initargs[i]).value();
+            if (value == null) continue; // null fits any reference type, as in ArgumentUtils.matchingParameterTypes
+            Class<?> type = argumentInfo.get(i).type;
+            Class<?> valueClass = value.getClass();
+            boolean fits = type.isAssignableFrom(valueClass) ||
+                    (valueClass.isArray() && type.isAssignableFrom(valueClass.getComponentType()));
+            if (!fits) return false;
+        }
+        return true;
     }
 
     /**
