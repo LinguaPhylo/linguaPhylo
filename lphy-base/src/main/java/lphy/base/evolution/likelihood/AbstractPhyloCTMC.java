@@ -269,10 +269,11 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
         for (int i = 0; i < n; i++)
             for (int j = 0; j < n; j++) {
                 if (i == j) continue;
-                if (Qm[i][j] < 0)
-                    throw new IllegalArgumentException("Q[" + i + "][" + j + "] = " + Qm[i][j] +
-                            " is negative, so Q is not a valid rate matrix. Q = " + Arrays.deepToString(Qm));
-                a[i][j] = Qm[i][j];
+                final double rate = Qm[i][j]; // unbox once
+                if (!(rate >= 0)) // also rejects NaN
+                    throw new IllegalArgumentException("Q[" + i + "][" + j + "] = " + rate +
+                            " is not a valid rate (it must be a number >= 0). Q = " + Arrays.deepToString(Qm));
+                a[i][j] = rate;
             }
 
         // eliminate states n-1, ..., 1

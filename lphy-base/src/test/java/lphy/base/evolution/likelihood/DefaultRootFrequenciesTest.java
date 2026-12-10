@@ -137,7 +137,30 @@ class DefaultRootFrequenciesTest {
         assertTrue(e.getMessage().contains(AbstractPhyloCTMC.rootFreqParamName), e.getMessage());
     }
 
+    /**
+     * A rate that is negative or not a number (NaN, e.g. from 0/0 in a parameter) makes Q invalid. The simulator
+     * must say which entry is wrong, instead of returning nonsense root frequencies.
+     */
+    @ParameterizedTest(name = "rate {0}")
+    @ValueSource(strings = {"-0.5", "NaN"})
+    void invalidRateIsReported(String rate) {
+        double r = Double.parseDouble(rate);
+        Double[][] q = {{-1.0, 0.5, 0.5}, {0.5, -1.0, 0.5}, {0.5, r, -1.0}};
+        Value<TimeTree> tree = new Value<>("psi", parseTree());
+        PhyloCTMC ctmc = new PhyloCTMC(tree, null, null, new Value<>("Q", q), null, null, new Value<>("L", 1), null, null);
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, ctmc::setup);
+        assertTrue(e.getMessage().contains("Q[2][1] = " + r), e.getMessage());
+    }
+
     // ---------------------------------------------------------------- helpers
+
+    @SuppressWarnings("unchecked")
+    private static TimeTree parseTree() {
+        REPL repl = new REPL();
+        repl.parse("psi = newick(tree=\"" + TREE + "\");");
+        return ((Value<TimeTree>) lookup(repl, "psi")).value();
+    }
+
 
     /** A PhyloCTMC and a SparsePhyloCTMC with the given Q on TREE, with no root frequencies. */
     @SuppressWarnings("unchecked")
