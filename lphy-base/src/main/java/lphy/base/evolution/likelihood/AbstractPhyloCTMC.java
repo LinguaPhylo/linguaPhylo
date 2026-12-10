@@ -168,7 +168,7 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
 
         rootFreqs = freq;
         if (rootFreqs == null) {
-            rootFreqs = computeEquilibrium(transProb);
+            rootFreqs = computeEquilibrium(Qm);
         }
     }
 
@@ -250,22 +250,54 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
 
     //+++ private methods +++//
 
-    private Value<Double[]> computeEquilibrium(double[][] transProb) {
-        getTransitionProbabilities(100, transProb);
-        Double[] freqs = new Double[transProb.length];
-        for (int i = 0; i < freqs.length; i++) {
-            freqs[i] = transProb[0][i];
-            for (int j = 1; j < freqs.length; j++) {
-                if (Math.abs(transProb[0][i] - transProb[j][i]) > 1e-5) {
-                    System.out.println("WARNING: branch length used to get equilibrium distribution was not long enough!");
-                }
-
+    /**
+     * The equilibrium (stationary distribution) of Q: the solution of pi Q = 0 with sum(pi) = 1 (#604).
+     * <p>
+     * Computed with the GTH algorithm (Grassmann, Taksar and Heyman 1985), which eliminates states one by one
+     * using only additions and multiplications of the non-negative off-diagonal rates. Because it never
+     * subtracts, it stays accurate when some rates are many orders of magnitude smaller than others, e.g. a
+     * covarion model with a tiny switching rate, and it doesn't depend on how fast Q's rates are.
+     */
+    private Value<Double[]> computeEquilibrium(Double[][] Qm) {
+        final int n = Qm.length;
+        double[][] a = new double[n][n]; // off-diagonal rates; the diagonal is never used
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < n; j++) {
+                if (i == j) continue;
+                if (Qm[i][j] < 0)
+                    throw new IllegalArgumentException("Q[" + i + "][" + j + "] = " + Qm[i][j] +
+                            " is negative, so Q is not a valid rate matrix. Q = " + Arrays.deepToString(Qm));
+                a[i][j] = Qm[i][j];
             }
+
+        // eliminate states n-1, ..., 1
+        for (int k = n - 1; k > 0; k--) {
+            double out = 0.0; // total rate from k to the states not yet eliminated
+            for (int j = 0; j < k; j++) out += a[k][j];
+            if (out == 0.0)
+                throw new IllegalArgumentException("Q has no unique equilibrium distribution (its states split into " +
+                        "groups that never reach each other), so the root frequencies can't be derived from it: " +
+                        "please give " + rootFreqParamName + ". Q = " + Arrays.deepToString(Qm));
+            for (int i = 0; i < k; i++) a[i][k] /= out;
+            for (int i = 0; i < k; i++)
+                for (int j = 0; j < k; j++)
+                    if (i != j) a[i][j] += a[i][k] * a[k][j];
         }
+
+        // back-substitution
+        double[] pi = new double[n];
+        pi[0] = 1.0;
+        double total = 1.0;
+        for (int k = 1; k < n; k++) {
+            for (int i = 0; i < k; i++) pi[k] += pi[i] * a[i][k];
+            total += pi[k];
+        }
+
+        Double[] freqs = new Double[n];
+        for (int i = 0; i < n; i++) freqs[i] = pi[i] / total;
         if (canReturnComplexDiagonalization()) {
             LoggerUtils.log.warning("Complex eigen decomposition methods being used.");
         }
-
         return new Value<>(null, freqs);
     }
 
