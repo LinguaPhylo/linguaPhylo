@@ -182,6 +182,34 @@ public class ParserUtils {
     }
 
     /**
+     * The value to link as input key of a generator that has just been matched: the generator's own value when
+     * matching replaced an integer literal by the equal Double literal (#594), otherwise the value given.
+     * Linking the value given would put the integer literal back into the generator.
+     */
+    public static Value inputValue(Generator generator, String key, Value given) {
+        if (given == null || !given.isConstant() || !given.isAnonymous()) return given;
+        Object own = generator.getParams().get(key);
+        if (own instanceof Value<?> ownValue && ownValue != given && ArgumentUtils.isPromotionOf(given, ownValue))
+            return ownValue;
+        return given;
+    }
+
+    /**
+     * @return a copy of params in which each value of before is replaced by the value at the same index of after;
+     * params itself if it is null
+     */
+    private static Map<String, Value> replaceValues(Map<String, Value> params, Object[] before, Object[] after) {
+        if (params == null) return null;
+        Map<String, Value> replaced = new LinkedHashMap<>(params);
+        for (int i = 0; i < before.length; i++) {
+            if (before[i] == after[i]) continue;
+            for (Map.Entry<String, Value> e : replaced.entrySet())
+                if (e.getValue() == before[i]) e.setValue((Value) after[i]);
+        }
+        return replaced;
+    }
+
+    /**
      * @param name the name of the generator
      * @param constructor the constructor
      * @param arguments
@@ -191,6 +219,14 @@ public class ParserUtils {
      * @return
      */
     private static Generator constructGenerator(String name, Constructor constructor, List<Argument> arguments, Object[] initargs, Map<String, Value> params, boolean lightweight) {
+        // an integer literal where a Double is expected is read as the equal Double (#594)
+        if (!lightweight) {
+            Object[] promoted = ArgumentUtils.promoteIntegerLiterals(arguments, initargs);
+            if (promoted != initargs) {
+                params = replaceValues(params, initargs, promoted);
+                initargs = promoted;
+            }
+        }
         try {
             if (ArgumentUtils.matchingParameterTypes(arguments, initargs, params, lightweight)) {
                 return (Generator) constructor.newInstance(initargs);
@@ -205,7 +241,8 @@ public class ParserUtils {
                 // do vector match
                 return VectorMatchUtils.vectorGenerator(constructor, arguments, initargs);
             } else {
-                throw new RuntimeException("ERROR! No match in '" + name + "' constructor arguments, including vector match! ");
+                throw new RuntimeException("ERROR! No match in '" + name + "' constructor arguments, including vector match!" +
+                        (lightweight ? "" : ArgumentUtils.integerForDoubleHint(arguments, initargs)));
             }
 
         } catch (InstantiationException | IllegalAccessException | InvocationTargetException e) {
