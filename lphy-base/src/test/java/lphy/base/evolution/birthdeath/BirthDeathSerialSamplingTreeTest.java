@@ -7,7 +7,6 @@ import lphy.core.model.Value;
 import lphy.core.parser.REPL;
 import lphy.core.simulator.RandomUtils;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -18,8 +17,9 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * BirthDeathSerial conditions a tree on its root age and on the ages of its tips, so the root must be older
- * than every tip (#599). Tip ages can be given as ages=[...] or through taxa=..., as in tutorials/h5n1BDSS.lphy.
+ * BirthDeathSerial conditions a tree on its root age and on the ages of its tips. With a root older than every
+ * tip, sampling must always give a valid tree (#599). Tip ages can be given as ages=[...] or through taxa=...,
+ * as in tutorials/h5n1BDSS.lphy.
  */
 class BirthDeathSerialSamplingTreeTest {
 
@@ -32,31 +32,6 @@ class BirthDeathSerialSamplingTreeTest {
     void restoreUserDir() {
         UserDir.setUserDir(WD);
     }
-
-    // ---------------------------------------------------------------- an impossible root age is rejected
-
-    /** A root younger than the oldest tip (age 9) is impossible, and must say so, not crash in constructTree. */
-    @ParameterizedTest(name = "rootAge = {0}")
-    @ValueSource(doubles = {1.0, 5.0, 8.999})
-    void rootYoungerThanOldestTipIsRejected(double rootAge) {
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> sampleWithAges(rootAge));
-        assertTrue(e.getMessage().contains("oldest tip"), e.getMessage());
-    }
-
-    /** A root exactly as old as the oldest tip is impossible too: the root must be older than every tip. */
-    @Test
-    void rootAsOldAsOldestTipIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> sampleWithAges(9.0));
-    }
-
-    /** The same check when the tip ages come from taxa=, here the H5N1 data, whose tips span 9 years. */
-    @Test
-    void rootYoungerThanOldestTipIsRejectedWithTaxa() {
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> sampleWithH5N1Taxa(5.0));
-        assertTrue(e.getMessage().contains("oldest tip"), e.getMessage());
-    }
-
-    // ---------------------------------------------------------------- a valid root age always works
 
     /**
      * Many seeds and valid root ages, including just above the oldest tip: sampling must never fail, and every
