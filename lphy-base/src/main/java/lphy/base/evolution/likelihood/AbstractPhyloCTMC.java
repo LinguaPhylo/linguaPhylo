@@ -48,6 +48,8 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
     protected SortedMap<String, Integer> idMap = new TreeMap<>();
     protected double[][] transProb;
     private int[] toVisible;
+    // true when Q has complex eigenvalues, so P(t) needs the complex eigen path; set in computePAndRootFreqs()
+    private boolean complexEigen;
     private EigenDecomposition decomposition;
     protected EigenSystem complexEigenSystem;
     protected EigenDecompositionExt complexDecomposition;
@@ -133,8 +135,10 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
         transProb = new double[numStates][numStates];
         iexp = new double[numStates][numStates];
 
-        // regular method
-        if (!canReturnComplexDiagonalization()) {
+        // the generator can ask for the complex path; otherwise Q itself decides:
+        // a non-reversible Q can have complex eigenvalues, which the real path would drop
+        complexEigen = canReturnComplexDiagonalization();
+        if (!complexEigen) {
             double[][] primitive = new double[numStates][numStates];
             for (int i = 0; i < numStates; i++) {
                 for (int j = 0; j < numStates; j++) {
@@ -144,6 +148,11 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
             Array2DRowRealMatrix Qmatrix = new Array2DRowRealMatrix(primitive);
 
             decomposition = new EigenDecomposition(Qmatrix);
+            complexEigen = decomposition.hasComplexEigenvalues();
+        }
+
+        // regular method
+        if (!complexEigen) {
             Eval = decomposition.getRealEigenvalues();
             Ievc = new double[numStates][numStates];
 
@@ -222,7 +231,7 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
     // make public for unit test
     public void getTransitionProbabilities(double branchLength, double[][] transProbs) {
         // regular method
-        if (!canReturnComplexDiagonalization()) {
+        if (!complexEigen) {
             int i, j, k;
             double temp;
 
@@ -262,7 +271,7 @@ public abstract class AbstractPhyloCTMC implements GenerativeDistribution<Alignm
 
             }
         }
-        if (canReturnComplexDiagonalization()) {
+        if (complexEigen) {
             LoggerUtils.log.warning("Complex eigen decomposition methods being used.");
         }
 
