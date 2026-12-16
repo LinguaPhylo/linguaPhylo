@@ -1,0 +1,5 @@
+// EXPECT-ERROR kind=definition line=3: no distribution or function named 'LogNorml' (in Prior).
+model Prior(m) {
+  s ~ LogNorml(meanlog=0.0, sdlog=1.0);
+  x ~ Normal(mean=m, sd=s);
+}

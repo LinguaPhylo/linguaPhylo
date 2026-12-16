@@ -1,0 +1,6 @@
+// EXPECT-ERROR kind=definition line=5: in Prior, 'x' (line 4) is not used by the result 'sdLog' (the last statement, line 5); every variable in a body must contribute to the result. Did you mean 'x' to be the last statement?
+model Prior(m) {
+  s ~ LogNormal(meanlog=0.0, sdlog=1.0);
+  x ~ Normal(mean=m, sd=s);
+  sdLog = log(s);
+}

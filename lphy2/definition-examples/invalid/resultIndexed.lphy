@@ -1,0 +1,5 @@
+// EXPECT-ERROR kind=definition line=4: the result of Prior (its last statement) must be a plain variable, not 'x[0]'.
+model Prior(m) {
+  s ~ LogNormal(meanlog=0.0, sdlog=1.0);
+  x[0] ~ Normal(mean=m, sd=s);
+}

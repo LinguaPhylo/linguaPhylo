@@ -1,0 +1,8 @@
+// EXPECT-ERROR kind=syntax line=7: generative distributions, including user models such as Prior, are not allowed in the data block (existing grammar rule; same error as today).
+model Prior(m) {
+  s ~ LogNormal(meanlog=0.0, sdlog=1.0);
+  x ~ Normal(mean=m, sd=s);
+}
+data {
+  a ~ Prior(m=0.0);
+}

@@ -1,0 +1,6 @@
+// EXPECT-ERROR kind=call line=6: 'replicates' is not yet supported in calls of user definitions (Prior).
+model Prior(m) {
+  s ~ LogNormal(meanlog=0.0, sdlog=1.0);
+  x ~ Normal(mean=m, sd=s);
+}
+a ~ Prior(m=0.0, replicates=3);

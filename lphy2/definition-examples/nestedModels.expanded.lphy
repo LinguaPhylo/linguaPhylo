@@ -1,0 +1,9 @@
+// Hand expansion of nestedModels.lphy. Runs in LPhy today.
+model {
+  ψ ~ Coalescent(theta=10.0, n=16);
+  D1_kappa ~ LogNormal(meanlog=1.0, sdlog=0.5);
+  D1_freq ~ Dirichlet(conc=[2.0, 2.0, 2.0, 2.0]);
+  D1_siteRates_shape ~ LogNormal(meanlog=0.0, sdlog=2.0);
+  D1_siteRates ~ DiscretizeGamma(shape=D1_siteRates_shape, ncat=4, replicates=500);
+  D1 ~ PhyloCTMC(tree=ψ, L=500, Q=hky(kappa=D1_kappa, freq=D1_freq), siteRates=D1_siteRates);
+}

@@ -1,0 +1,7 @@
+// EXPECT-ERROR kind=definition line=5: recursion: f -> g -> f.
+function f(x) {
+  y = g(x=x) * 2.0;
+}
+function g(x) {
+  y = f(x=x) * 2.0;
+}

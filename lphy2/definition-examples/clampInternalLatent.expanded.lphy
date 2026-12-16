@@ -1,0 +1,8 @@
+// Hand expansion of clampInternalLatent.lphy. Runs in LPhy today: D1_kappa is clamped to 3.0.
+data {
+  D1_kappa = 3.0;
+}
+model {
+  D1_kappa ~ LogNormal(meanlog=0.0, sdlog=1.0);
+  D1 ~ Normal(mean=D1_kappa, sd=1.0);
+}

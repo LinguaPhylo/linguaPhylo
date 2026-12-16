@@ -1,0 +1,3 @@
+// EXPECT-ERROR kind=syntax line=3: a definition body needs at least one statement; the last statement is the result.
+model Prior(m) {
+}

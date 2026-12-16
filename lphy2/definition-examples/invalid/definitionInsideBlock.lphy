@@ -1,0 +1,7 @@
+// EXPECT-ERROR kind=syntax line=3: definitions cannot be inside a data {} or model {} block; move them to the top of the script.
+model {
+  function twice(x) {
+    y = x * 2.0;
+  }
+  z = twice(x=1.0);
+}

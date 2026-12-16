@@ -1,0 +1,5 @@
+// EXPECT-ERROR kind=definition line=3: recursion: A calls A.
+model A(n) {
+  x ~ A(n=n);
+  y ~ Normal(mean=x, sd=1.0);
+}

@@ -1,0 +1,11 @@
+// Hand expansion of truncatedOffset.lphy. Runs in LPhy today.
+model {
+  rootAge_y ~ Gamma(shape=2.0, scale=1.5);
+  rootAge = rootAge_y + 10.0;
+  mu_u ~ Uniform(lower=phi((0.0 - 0.001) / 0.0005), upper=phi((0.002 - 0.001) / 0.0005));
+  mu = 0.001 + (0.0005 * probit(mu_u));
+  kappa_u ~ Uniform(lower=phi((log(1.0) - 1.0) / 1.25), upper=phi((log(20.0) - 1.0) / 1.25));
+  kappa = exp(1.0 + (1.25 * probit(kappa_u)));
+  popSize_u ~ Uniform(lower=1.0 - exp(0.0 - (0.0 / 5.0)), upper=1.0 - exp(0.0 - (20.0 / 5.0)));
+  popSize = 0.0 - (5.0 * log(1.0 - popSize_u));
+}

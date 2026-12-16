@@ -1,0 +1,9 @@
+// EXPECT-ERROR kind=call line=8: D1 ~ K(...) creates 'D1_kappa', which is already defined in the model (line 7). (In data {} it would be a clamp, which is allowed: see clampInternalLatent.lphy.)
+model K(m) {
+  kappa ~ LogNormal(meanlog=m, sdlog=1.0);
+  y ~ Normal(mean=kappa, sd=1.0);
+}
+model {
+  D1_kappa = 3.0;
+  D1 ~ K(m=0.0);
+}

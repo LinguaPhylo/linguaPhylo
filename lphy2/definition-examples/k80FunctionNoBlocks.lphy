@@ -1,0 +1,8 @@
+// A definition followed by a script with no data/model blocks: allowed.
+// The statements after the definitions are parsed exactly as today (implicit data + model blocks).
+function myK80(kappa) {
+  Q = gtr(rates=[1.0, kappa, 1.0, 1.0, kappa, 1.0], freq=[0.25, 0.25, 0.25, 0.25]);
+}
+κ ~ LogNormal(meanlog=1.0, sdlog=0.5);
+ψ ~ Coalescent(theta=10.0, n=16);
+D ~ PhyloCTMC(tree=ψ, L=500, Q=myK80(kappa=κ));

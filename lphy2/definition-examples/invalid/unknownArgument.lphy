@@ -1,0 +1,6 @@
+// EXPECT-ERROR kind=call line=6: Prior has no parameter 'sigma'.
+model Prior(m) {
+  s ~ LogNormal(meanlog=0.0, sdlog=1.0);
+  x ~ Normal(mean=m, sd=s);
+}
+a ~ Prior(m=0.0, sigma=2.0);

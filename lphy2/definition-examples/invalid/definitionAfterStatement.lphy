@@ -1,0 +1,5 @@
+// EXPECT-ERROR kind=syntax line=3: definitions (model/function) must come before any statement, data {} or model {} block.
+rate = 2.0;
+function scaled(x) {
+  y = x * 2.0;
+}

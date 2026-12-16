@@ -1,0 +1,6 @@
+// EXPECT-ERROR kind=call line=6: a model call cannot be assigned to an indexed variable 'a[0]'.
+model Prior(m) {
+  s ~ LogNormal(meanlog=0.0, sdlog=1.0);
+  x ~ Normal(mean=m, sd=s);
+}
+a[0] ~ Prior(m=0.0);

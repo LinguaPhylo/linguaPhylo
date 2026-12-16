@@ -1,0 +1,5 @@
+// EXPECT-ERROR kind=call line=5: arguments of user definitions must be named, e.g. twice(x=3.0).
+function twice(x) {
+  y = x * 2.0;
+}
+z = twice(3.0);

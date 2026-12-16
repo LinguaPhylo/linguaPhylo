@@ -1,0 +1,6 @@
+// EXPECT-ERROR kind=definition line=4: 's' is already defined in Prior (line 3); each variable in a body is defined once.
+model Prior(m) {
+  s ~ LogNormal(meanlog=0.0, sdlog=1.0);
+  s = 2.0;
+  x ~ Normal(mean=m, sd=s);
+}

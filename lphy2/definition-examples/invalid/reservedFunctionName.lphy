@@ -1,0 +1,2 @@
+// EXPECT-ERROR kind=syntax line=2: 'function' is a reserved word and cannot be a variable name.
+function = 1.0;

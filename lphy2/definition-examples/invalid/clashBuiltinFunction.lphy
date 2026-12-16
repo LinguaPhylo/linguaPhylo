@@ -1,0 +1,4 @@
+// EXPECT-ERROR kind=definition line=2: 'exp' is already a built-in function.
+function exp(x) {
+  y = x * 2.0;
+}

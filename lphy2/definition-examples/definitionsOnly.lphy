@@ -1,0 +1,9 @@
+// A file with only definitions and no statements: allowed (a library file, for a future 'import').
+// Parsing it creates no values; it only registers the definitions.
+model OffsetGamma(shape, scale, offset) {
+  y ~ Gamma(shape=shape, scale=scale);
+  x = y + offset;
+}
+function myK80(kappa) {
+  Q = gtr(rates=[1.0, kappa, 1.0, 1.0, kappa, 1.0], freq=[0.25, 0.25, 0.25, 0.25]);
+}

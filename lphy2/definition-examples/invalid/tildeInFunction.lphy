@@ -1,0 +1,5 @@
+// EXPECT-ERROR kind=definition line=3: '~' is not allowed in function noisyRate; use 'model' for a generative definition.
+function noisyRate(mu) {
+  e ~ Normal(mean=0.0, sd=0.1);
+  r = mu + e;
+}

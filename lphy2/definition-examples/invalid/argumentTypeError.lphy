@@ -1,0 +1,8 @@
+// EXPECT-ERROR kind=call line=7: in K, called by D (line 6): PhyloCTMC does not accept tree=1.0 (expects a TimeTree). Errors inside an expansion must name the definition and the call.
+model K(tree, L) {
+  kappa ~ LogNormal(meanlog=1.0, sdlog=0.5);
+  alignment ~ PhyloCTMC(tree=tree, L=L, Q=hky(kappa=kappa, freq=[0.25, 0.25, 0.25, 0.25]));
+}
+model {
+  D ~ K(tree=1.0, L=100);
+}

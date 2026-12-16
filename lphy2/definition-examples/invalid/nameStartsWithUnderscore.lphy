@@ -1,0 +1,4 @@
+// EXPECT-ERROR kind=definition line=2: function name '_helper' must start with a small letter; '_' and '$' are not letters.
+function _helper(x) {
+  y = x * 2.0;
+}

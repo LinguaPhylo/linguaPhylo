@@ -1,0 +1,13 @@
+// A user-defined deterministic function: K80 written in LPhy as a special case of GTR.
+// The body has only '=' statements; a '~' here is an error from the definition checker (like the data block).
+// The last statement is the result: here Q, used inline as the argument Q=myK80(kappa=κ).
+function myK80(kappa) {
+  rates = [1.0, kappa, 1.0, 1.0, kappa, 1.0];   // a local: no id, not logged
+  Q = gtr(rates=rates, freq=[0.25, 0.25, 0.25, 0.25]);
+}
+
+model {
+  κ ~ LogNormal(meanlog=1.0, sdlog=0.5);
+  ψ ~ Coalescent(theta=10.0, n=16);
+  D ~ PhyloCTMC(tree=ψ, L=500, Q=myK80(kappa=κ));
+}

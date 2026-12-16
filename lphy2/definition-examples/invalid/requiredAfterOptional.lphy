@@ -1,0 +1,5 @@
+// EXPECT-ERROR kind=definition line=2: required parameter 'upper' comes after optional parameter 'lower' in TruncExp.
+model TruncExp(mean, lower=0.0, upper) {
+  u ~ Uniform(lower=lower, upper=upper);
+  x = u * mean;
+}

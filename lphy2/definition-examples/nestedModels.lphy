@@ -1,0 +1,19 @@
+// A model that calls another model in its body: the nested variables get the full prefix.
+model GammaSiteRates(L, ncat=4) {
+  shape ~ LogNormal(meanlog=0.0, sdlog=2.0);
+  rates ~ DiscretizeGamma(shape=shape, ncat=ncat, replicates=L);
+}
+
+model HKYGammaAlignment(tree, L) {
+  kappa ~ LogNormal(meanlog=1.0, sdlog=0.5);
+  freq ~ Dirichlet(conc=[2.0, 2.0, 2.0, 2.0]);
+  siteRates ~ GammaSiteRates(L=L);
+  alignment ~ PhyloCTMC(tree=tree, L=L, Q=hky(kappa=kappa, freq=freq), siteRates=siteRates);
+}
+
+model {
+  ψ ~ Coalescent(theta=10.0, n=16);
+  D1 ~ HKYGammaAlignment(tree=ψ, L=500);
+  // expands to D1_kappa, D1_freq, D1_siteRates_shape, D1_siteRates (the result 'rates'
+  // of GammaSiteRates), then D1 (the result 'alignment' of HKYGammaAlignment)
+}

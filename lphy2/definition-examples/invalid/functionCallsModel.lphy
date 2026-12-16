@@ -1,0 +1,8 @@
+// EXPECT-ERROR kind=definition line=7: function 'f' calls model 'Prior'; a model can only be used on the right of '~', inside another model or in the script.
+model Prior(m) {
+  s ~ LogNormal(meanlog=0.0, sdlog=1.0);
+  x ~ Normal(mean=m, sd=s);
+}
+function f(x) {
+  y = x * Prior(m=0.0);
+}

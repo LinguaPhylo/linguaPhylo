@@ -1,0 +1,4 @@
+// EXPECT-ERROR kind=definition line=2: parameter 'a' is declared twice in f.
+function f(a, a) {
+  y = a * 2.0;
+}
