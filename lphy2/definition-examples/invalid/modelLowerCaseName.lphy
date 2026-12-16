@@ -1,0 +1,5 @@
+// EXPECT-ERROR kind=definition line=2: model name 'truncatedDist' must start with a capital letter (LPhy convention for distributions), e.g. 'TruncatedDist'.
+model truncatedDist(mean, sd, lower, upper) {
+  u ~ Uniform(lower=phi((lower - mean) / sd), upper=phi((upper - mean) / sd));
+  x = mean + (sd * probit(u));
+}

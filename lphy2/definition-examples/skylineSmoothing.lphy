@@ -1,0 +1,12 @@
+// The example from #245: a model with latent variables whose result is a distribution call.
+model SkylineCoalescentWithSmoothing(initialMean, numGroups, n) {
+  N ~ ExpMarkovChain(initialMean=initialMean, n=numGroups);
+  groupSizes ~ RandomComposition(n=n, k=numGroups);
+  tree ~ SkylineCoalescent(theta=N, groupSizes=groupSizes);
+}
+
+model {
+  initialMean ~ LogNormal(meanlog=-3, sdlog=1);
+  ψ ~ SkylineCoalescentWithSmoothing(initialMean=initialMean, numGroups=4, n=16);
+  // expands to ψ_N, ψ_groupSizes and ψ ~ SkylineCoalescent(...)
+}

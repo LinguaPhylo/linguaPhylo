@@ -1,0 +1,11 @@
+// EXPECT-ERROR kind=call line=10: 'rootAge' is calculated from latent variables in OffsetGamma (its last statement uses '='), so it cannot be given as data.
+model OffsetGamma(shape, scale, offset) {
+  y ~ Gamma(shape=shape, scale=scale);
+  x = y + offset;
+}
+data {
+  rootAge = 12.0;
+}
+model {
+  rootAge ~ OffsetGamma(shape=2.0, scale=1.5, offset=10.0);
+}

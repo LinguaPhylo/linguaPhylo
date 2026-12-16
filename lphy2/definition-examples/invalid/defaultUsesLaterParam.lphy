@@ -1,0 +1,4 @@
+// EXPECT-ERROR kind=definition line=2: the default of 'b' uses 'c', which is declared after it; a default may use only constants and earlier parameters.
+function f(a, b=c, c=1.0) {
+  y = a + b;
+}

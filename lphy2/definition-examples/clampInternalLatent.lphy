@@ -1,0 +1,12 @@
+// Valid: an internal latent of a model call can be given as data by its expanded name.
+// D1_kappa is in data {}, so 'D1 ~ K(...)' clamps it instead of sampling it (compare invalid/prefixClash.lphy).
+model K(m) {
+  kappa ~ LogNormal(meanlog=m, sdlog=1.0);
+  y ~ Normal(mean=kappa, sd=1.0);
+}
+data {
+  D1_kappa = 3.0;
+}
+model {
+  D1 ~ K(m=0.0);
+}

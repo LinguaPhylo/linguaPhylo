@@ -1,0 +1,4 @@
+// EXPECT-ERROR kind=definition line=2: function name 'MyFunc' must start with a small letter (LPhy convention for functions), e.g. 'myFunc'.
+function MyFunc(x) {
+  y = x * 2.0;
+}

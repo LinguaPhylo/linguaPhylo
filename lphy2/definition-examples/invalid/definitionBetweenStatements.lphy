@@ -1,0 +1,9 @@
+// EXPECT-ERROR kind=syntax line=6: definitions (model/function) must come before any statement, data {} or model {} block.
+function twice(x) {
+  y = x * 2.0;
+}
+a = twice(x=1.0);
+function thrice(x) {
+  y = x * 3.0;
+}
+b = thrice(x=1.0);

@@ -135,14 +135,42 @@ Operator precedence in LPhy follows the standard order of operations, also known
 
 Here is the order of operations from highest to lowest precedence:
 
-1. Parentheses ()
+1. Parentheses (), function calls f(...), method calls with the dot operator x.method(...), array indexing x[i]
 2. Exponentiation **
-3. Multiplication *, Division /, Modulo %
-4. Addition +, Subtraction -
-5. Relational operators: >, <, >=, <=, ==, !=
-6. Logical AND &&
-7. Logical OR ||
-8. Assignment =, Tilde ~, Dot .
+3. Unary minus -x, unary plus +x, logical NOT !x
+4. Multiplication *, Division /, Modulo %
+5. Addition +, Subtraction -
+6. Relational operators: >, <, >=, <=
+7. Equality operators: ==, !=
+8. Logical AND &&
+9. Logical OR ||
+
+A minus sign written directly before a number is part of that number, not the unary minus operator: `-2` is the number minus two, so `-2 ** 2` is `(-2) ** 2` = 4. Before a variable or a bracket, the minus sign is the unary operator, so `-a ** 2` is `-(a ** 2)`.
+
+The assignment (=) and tilde (~) operators are not part of an expression: they separate the variable on the left of a statement from the expression or distribution on its right, so the whole right-hand side is evaluated first.
+
+Examples, with `a = 1.0`:
+
+| Expression | Evaluated as | Value |
+|---|---|---|
+| `a + 2 * 3` | `a + (2 * 3)` | 7.0 |
+| `2 * 3 + a` | `(2 * 3) + a` | 7.0 |
+| `10 - a - 3` | `(10 - a) - 3` | 6.0 |
+| `2 ** 3 ** 2` | `2 ** (3 ** 2)` | 512 |
+| `-a ** 2` | `-(a ** 2)` | -1.0 |
+| `-2 ** 2` | `(-2) ** 2` | 4 |
+| `-a * 2` | `(-a) * 2` | -2.0 |
+| `a > 0 && a < 2` | `(a > 0) && (a < 2)` | true |
+
+> **Known issue, to be resolved by [#608](https://github.com/LinguaPhylo/linguaPhylo/issues/608):**
+> current releases do not yet follow this order. `**`, `*`, `/`, `%`, `+` and `-` all have the same
+> precedence and are evaluated strictly from left to right. So `a + 2 * 3` is computed as
+> `(a + 2) * 3` = 9.0, and `2 ** 3 ** 2` as `(2 ** 3) ** 2` = 64. Also, unary minus applied to a
+> variable or a bracketed expression is ignored (`-a` gives `a`), although a negative number such as
+> `-5.0` is fine, and `!x` fails with an error.
+> Until #608 is fixed, use brackets to make the order explicit, e.g. `a + (2 * 3)`, and write
+> `0.0 - a` instead of `-a`. Expressions written with explicit brackets give the same result before
+> and after the fix.
 
 ### Complex Expressions:
 

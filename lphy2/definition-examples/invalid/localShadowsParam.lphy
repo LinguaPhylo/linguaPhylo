@@ -1,0 +1,5 @@
+// EXPECT-ERROR kind=definition line=3: 'm' is a parameter of Prior and cannot be redefined in its body.
+model Prior(m) {
+  m ~ Normal(mean=0.0, sd=1.0);
+  x ~ Normal(mean=m, sd=1.0);
+}

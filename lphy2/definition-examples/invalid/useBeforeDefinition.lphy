@@ -1,0 +1,6 @@
+// EXPECT-ERROR kind=definition line=3: 's' is used before it is defined in Prior.
+model Prior(m) {
+  y ~ Normal(mean=s, sd=1.0);
+  s ~ LogNormal(meanlog=0.0, sdlog=1.0);
+  x ~ Normal(mean=y, sd=s);
+}

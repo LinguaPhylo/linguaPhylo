@@ -1,0 +1,65 @@
+--- lphy/src/main/java/lphy/core/parser/antlr/LPhy.g4
++++ lphy/src/main/java/lphy/core/parser/antlr/LPhy.g4
+@@ -3,8 +3,23 @@
+ // and free lines without data and model blocks.
+ grammar LPhy;
+ 
+-// This is the top-level rule that the parser will start with.
+-input: structured_input | free_lines;
++// This is the top-level rule that the parser will start with. A script is, in this order:
++//   1. optional user definitions: model Name(...) {...} and function name(...) {...} (issue #593);
++//   2. the optional data {} and model {} blocks, or statements without blocks;
++//   3. the end of the script (EOF).
++// A script without definitions is parsed exactly as before.
++//
++// Why EOF: the whole script must match the grammar. Without EOF, ANTLR stops at the first part
++// it cannot fit and silently ignores the rest of the script, with no error. For example,
++//     model { a ~ Normal(mean=0.0, sd=1.0); }
++//     b = a + 1.0;
++// used to run with b silently missing. With EOF it is a syntax error at 'b' (line 2). The same
++// applies to a definition placed after a statement, which would otherwise be dropped.
++//
++// Why ';'*: LPhyParserAction.parse appends ';' to a script that does not end with one, so a
++// script ending in '}' reaches the parser as '} ;', and one ending in '};' plus a newline as
++// '}; ;'. Any number of trailing ';' is accepted, as before.
++input: definition_list? (structured_input | free_lines) ';'* EOF;
+ // LinguaPhylo consists of optional data and model blocks.
+ // If these blocks are not provided, the syntax can include free lines containing variable specifications.
+ structured_input: datablock? modelblock?;
+@@ -14,6 +29,8 @@
+ // fundamental reserved keywords in LPhy language
+ DATA:               'data';
+ MODEL:              'model';
++// keyword for user-defined functions (issue #593); user-defined models reuse MODEL
++FUNCTION:           'function';
+ // Specification Operators:
+ // The two specification operators are the assignment operator (=), and the tilde operator (~).
+ // The assignment operator is used to assign a deterministic value to a variable,
+@@ -28,6 +45,27 @@
+ //TODO replicates=INT
+ 
+ 
++// *** user definitions (issue #593) *** //
++// A model is a user-defined generative distribution: its body must have at least one '~'.
++// A function is a user-defined deterministic function: its body must not have any '~'.
++// The LAST statement of a body is the result: its variable becomes the caller's variable,
++// e.g. the last statement 'alignment ~ PhyloCTMC(...)' of a model called by 'D1 ~ M(...)'
++// is expanded as 'D1 ~ PhyloCTMC(...)'. There is no result keyword.
++// Both bodies use the same rule (relation_list, the rule of the model block, at least one
++// statement); the '~' checks, the naming rule and the result rules are done by
++// DefinitionValidator, which gives clearer errors than the grammar could.
++// 'model NAME (' (a definition) and 'model {' (the model block) differ at the second token.
++// The optional ';' after '}' is because LPhyParserAction.parse appends ';' to the script.
++definition_list: definition+;
++definition: model_definition | function_definition;
++model_definition: MODEL NAME '(' param_list? ')' '{' definition_body '}' ';'?;
++function_definition: FUNCTION NAME '(' param_list? ')' '{' definition_body '}' ';'?;
++// parameters, optionally with a default value, e.g. (tree, L, ncat=4)
++param_list: param (',' param)*;
++param: NAME (ASSIGN expression)?;
++// one or more relations; the last one is the result
++definition_body: relation_list;
++
+ // *** data block *** //
+ // The data block, signified by the keyword DATA,
+ // can contain deterministic variable relations enclosed within '{' and '}' brackets.

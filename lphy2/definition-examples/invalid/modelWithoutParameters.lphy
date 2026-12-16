@@ -1,0 +1,5 @@
+// EXPECT-ERROR kind=definition line=2: model 'Prior' needs at least one parameter: a call 'x ~ Prior()' is not valid LPhy, because a distribution call needs at least one argument.
+model Prior() {
+  s ~ LogNormal(meanlog=0.0, sdlog=1.0);
+  x ~ Normal(mean=0.0, sd=s);
+}

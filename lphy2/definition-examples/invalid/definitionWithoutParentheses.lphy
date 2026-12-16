@@ -1,0 +1,5 @@
+// EXPECT-ERROR kind=syntax line=2: a model definition needs a parameter list, e.g. 'model Prior(m) {'; 'model {' alone starts the model block.
+model Prior {
+  s ~ LogNormal(meanlog=0.0, sdlog=1.0);
+  x ~ Normal(mean=0.0, sd=s);
+}

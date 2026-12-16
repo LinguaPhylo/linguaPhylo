@@ -1,0 +1,38 @@
+// Offset and truncated distributions written with existing LPhy, by transformation.
+// Concepts: beast3 OffsetReal (density p(x - offset)) and
+//           TruncatedReal (density p(x) / (F(upper) - F(lower)) on [lower, upper]).
+// In each model the last statement (the result) is an '=' statement: a transform of the latent
+// u / y (case b in the design). So the caller's variable is calculated: it is logged, but it
+// cannot be given as data. The latent u / y is what is sampled.
+
+// Offset: shift any distribution. Shown with Gamma; LogNormal already has offset=.
+model OffsetGamma(shape, scale, offset) {
+  y ~ Gamma(shape=shape, scale=scale);
+  x = y + offset;
+}
+
+// Truncated normal by the inverse CDF: u ~ U(F(a), F(b)), x = F^-1(u).
+// phi is the standard-normal CDF and probit its inverse; both are built into LPhy.
+model TruncatedNormal(mean, sd, lower, upper) {
+  u ~ Uniform(lower=phi((lower - mean) / sd), upper=phi((upper - mean) / sd));
+  x = mean + (sd * probit(u));   // brackets: until #608, LPhy evaluates + - * / left to right
+}
+
+// Truncated log-normal: truncate the normal on the log scale, then exponentiate.
+model TruncatedLogNormal(meanlog, sdlog, lower, upper) {
+  u ~ Uniform(lower=phi((log(lower) - meanlog) / sdlog), upper=phi((log(upper) - meanlog) / sdlog));
+  x = exp(meanlog + (sdlog * probit(u)));
+}
+
+// Truncated exponential with the given mean: F(x) = 1 - exp(-x/mean), F^-1(u) = -mean * log(1 - u).
+model TruncatedExp(mean, upper, lower=0.0) {
+  u ~ Uniform(lower=1.0 - exp(0.0 - (lower / mean)), upper=1.0 - exp(0.0 - (upper / mean)));
+  x = 0.0 - (mean * log(1.0 - u));   // not -(...): unary minus is ignored until #608 is fixed
+}
+
+model {
+  rootAge ~ OffsetGamma(shape=2.0, scale=1.5, offset=10.0);        // > 10, e.g. a fossil minimum
+  mu ~ TruncatedNormal(mean=0.001, sd=0.0005, lower=0.0, upper=0.002);
+  kappa ~ TruncatedLogNormal(meanlog=1.0, sdlog=1.25, lower=1.0, upper=20.0);
+  popSize ~ TruncatedExp(mean=5.0, upper=20.0);
+}

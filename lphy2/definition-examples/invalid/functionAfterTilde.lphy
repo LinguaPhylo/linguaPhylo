@@ -1,0 +1,5 @@
+// EXPECT-ERROR kind=call line=5: 'twice' is a function; use '=', not '~': z = twice(x=3.0).
+function twice(x) {
+  y = x * 2.0;
+}
+z ~ twice(x=3.0);

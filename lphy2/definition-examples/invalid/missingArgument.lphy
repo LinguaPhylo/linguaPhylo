@@ -1,0 +1,6 @@
+// EXPECT-ERROR kind=call line=6: Prior is called without its required argument 'm'.
+model Prior(m, sd=1.0) {
+  s ~ LogNormal(meanlog=0.0, sdlog=sd);
+  x ~ Normal(mean=m, sd=s);
+}
+a ~ Prior(sd=2.0);

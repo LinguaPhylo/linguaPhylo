@@ -1,0 +1,4 @@
+// EXPECT-ERROR kind=definition line=2: model 'Twice' has no '~' in its body: declare it as 'function twice'.
+model Twice(x) {
+  y = x * 2.0;
+}

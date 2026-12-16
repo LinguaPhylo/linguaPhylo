@@ -1,0 +1,5 @@
+// EXPECT-ERROR kind=definition line=2: 'Normal' is already a built-in generative distribution.
+model Normal(mean, sd) {
+  s ~ LogNormal(meanlog=0.0, sdlog=sd);
+  x ~ LogNormal(meanlog=mean, sdlog=s);
+}

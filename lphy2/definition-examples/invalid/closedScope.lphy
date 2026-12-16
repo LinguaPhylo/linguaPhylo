@@ -1,0 +1,8 @@
+// EXPECT-ERROR kind=definition line=3: 'globalRate' is not a parameter or local of function 'scaled' (closed scope).
+function scaled(x) {
+  y = x * globalRate;
+}
+model {
+  globalRate = 2.0;
+  z = scaled(x=1.0);
+}

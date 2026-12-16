@@ -1,0 +1,10 @@
+// EXPECT-ERROR kind=call line=10: a ~ Outer(...) creates 'a_s' twice: once in Outer, and once in Inner, whose call is Outer's result (last statement).
+model Inner(m) {
+  s ~ LogNormal(meanlog=0.0, sdlog=1.0);
+  x ~ Normal(mean=m, sd=s);
+}
+model Outer(m) {
+  s ~ LogNormal(meanlog=1.0, sdlog=1.0);
+  y ~ Inner(m=s);
+}
+a ~ Outer(m=0.0);

@@ -1,0 +1,8 @@
+// EXPECT-ERROR kind=syntax line=3: a definition cannot contain another definition.
+model Prior(m) {
+  function helper(x) {
+    y = x * 2.0;
+  }
+  s ~ LogNormal(meanlog=0.0, sdlog=1.0);
+  x ~ Normal(mean=m, sd=s);
+}

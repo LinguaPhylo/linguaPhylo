@@ -1,0 +1,16 @@
+// A user-defined generative distribution, reused for two partitions on one tree.
+// The last statement is the result: 'alignment' becomes the caller's variable (D1, D2).
+// The other variables are prefixed with the caller's name: D1_kappa, D2_kappa, ...
+model HKYGammaAlignment(tree, L, ncat=4) {
+  kappa ~ LogNormal(meanlog=1.0, sdlog=0.5);
+  freq ~ Dirichlet(conc=[2.0, 2.0, 2.0, 2.0]);
+  shape ~ LogNormal(meanlog=0.0, sdlog=2.0);
+  siteRates ~ DiscretizeGamma(shape=shape, ncat=ncat, replicates=L);
+  alignment ~ PhyloCTMC(tree=tree, L=L, Q=hky(kappa=kappa, freq=freq), siteRates=siteRates);
+}
+
+model {
+  ψ ~ Coalescent(theta=10.0, n=16);
+  D1 ~ HKYGammaAlignment(tree=ψ, L=500);
+  D2 ~ HKYGammaAlignment(tree=ψ, L=800);
+}

@@ -1,0 +1,7 @@
+// EXPECT-ERROR kind=definition line=5: 'f' is defined twice (lines 2 and 5).
+function f(x) {
+  z = x * 2.0;
+}
+function f(y) {
+  z = y * 3.0;
+}
